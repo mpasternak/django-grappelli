@@ -9,6 +9,21 @@
 //    Colour maths on plain literals (grp-gradient-module-h4) is outside this
 //    check by design — it cannot error and it cannot be themed either way.
 //
+//    1b. THE SAME INVARIANT, ONE STEP EARLIER: a colour function applied
+//    directly to a raw hex literal (`darken(#309bbf, 4)`) compiles fine
+//    today, but the moment Task 4's inventory sends that literal to a
+//    `--grp-*` token, the call site becomes `darken(var(--grp-x), 4)` — the
+//    exact same hard error as 1, just discovered later. scan-literals.mjs
+//    (and therefore literal-inventory.md) never sees these, because they are
+//    not `$grp-*` references, so a task can convert 269 literals cleanly and
+//    still ship a compile error on the 270th. _grp-default.scss is exempt
+//    everywhere (Region A is the intended home for this maths, and its own
+//    Region D keeps a few permanently-literal, permanently-untokenised
+//    gradients such as grp-gradient-module-h4 - see point 1 above). Every
+//    other file must have zero such calls once its literals task has run;
+//    LITERAL_FN_ALLOWLIST tracks the ones still owed to a not-yet-run task
+//    and must shrink to empty as Tasks 6-9 land - never grow it.
+//
 // 2. REGION B/C SYNC: the token names are written twice, in the Region B map
 //    and in the Region C re-point block, ~150 lines apart. One drift
 //    direction fails loudly — a Region C entry with no map entry leaves an
@@ -23,11 +38,25 @@ import { join } from 'node:path';
 
 const FNS = 'lighten|darken|rgba|mix|transparentize|saturate|desaturate|adjust-color|opacify';
 const RE = new RegExp(`\\b(?:${FNS})\\(\\s*\\$grp-`, 'g');
+const RE_LITERAL = new RegExp(`\\b(?:${FNS})\\(\\s*#[0-9a-fA-F]{3,8}\\b`, 'g');
 
 const SKIN = 'grappelli/sass/partials/skins/_grp-default.scss';
 const REGION_A_END = '/* === REGION A END === */';
 const REGION_B_END = '/* === REGION B END === */';
 const REGION_C_END = '/* === REGION C END === */';
+
+// Pre-existing literal colour-function calls owed to a task that has not
+// run yet (Task 7: _modules.scss, Task 8: _select2-admin.scss - see
+// literal-inventory.md's "Derived tokens" table). Each entry is
+// "file:line" as of the literal's current, not-yet-hoisted position. Remove
+// an entry the moment its task hoists the call into Region A; do not add to
+// this list for any file whose literals task has already run.
+const LITERAL_FN_ALLOWLIST = new Set([
+  'grappelli/sass/partials/layout/_modules.scss:187',
+  'grappelli/sass/partials/custom/_select2-admin.scss:399',
+  'grappelli/sass/partials/custom/_select2-admin.scss:438',
+]);
+const seenAllowlisted = new Set();
 
 let bad = 0;
 const fail = (msg) => { console.error(msg); bad++; };
@@ -52,6 +81,20 @@ for (const file of walk('grappelli/sass')) {
     if (isSkin && m.index < cut) continue;   // Region A is allowed
     const line = text.slice(0, m.index).split('\n').length;
     fail(`${file}:${line}: colour function on a $grp-* variable after Region A`);
+  }
+  if (isSkin) continue;   // Region A (and its Region D exemption) is the skin's own concern
+  for (const m of text.matchAll(RE_LITERAL)) {
+    const line = text.slice(0, m.index).split('\n').length;
+    const key = `${file}:${line}`;
+    if (LITERAL_FN_ALLOWLIST.has(key)) { seenAllowlisted.add(key); continue; }
+    fail(`${file}:${line}: colour function on a raw literal outside Region A ` +
+         `(hoist to _grp-default.scss Region A as a named token before this literal is converted)`);
+  }
+}
+
+for (const key of LITERAL_FN_ALLOWLIST) {
+  if (!seenAllowlisted.has(key)) {
+    fail(`${key}: no longer matches a literal colour-function call — remove it from LITERAL_FN_ALLOWLIST`);
   }
 }
 
