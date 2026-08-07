@@ -15,7 +15,7 @@
 - **Target upstream.** Branch `issue/1018-dark-theme` off `upstream/stable/5.0.x`; PR targets `issue/1018-compatibility-with-django-admin-dark-mode-switch`. Match Grappelli's existing code style; do not reformat untouched lines.
 - **`npm install` requires `--legacy-peer-deps`** on npm ≥7 (pre-existing upstream `grunt-flake8` peer conflict). Never commit the resulting `package-lock.json` churn — `git checkout -- package-lock.json` before committing.
 - **Never commit these paths** (already in `.git/info/exclude`): `/docs/superpowers/`, `/tools/theme/`, `/.superpowers/`, `/demo/`. They must not appear in the PR diff. Verify with `git status --porcelain` before every commit.
-- **THE INVARIANT:** No SCSS colour function (`lighten`, `darken`, `rgba`, `mix`, `transparentize`, `saturate`, `desaturate`, `adjust-color`, `opacify`) may execute after Region C of `_grp-default.scss`. All colour maths happens in Region A on real colour literals. Mixin bodies evaluate at `@include` time, which is after Region C — so a colour function inside a mixin body is a hard compile error.
+- **THE INVARIANT:** No SCSS colour function (`lighten`, `darken`, `rgba`, `mix`, `transparentize`, `saturate`, `desaturate`, `adjust-color`, `opacify`) **applied to a `$grp-* variable`** may execute after Region C of `_grp-default.scss`. All colour maths happens in Region A on real colour literals. Mixin bodies evaluate at `@include` time, which is after Region C — so a colour function inside a mixin body is a hard compile error.
 - **THE GATE:** After every task from Task 2 onward, `node tools/theme/css-equiv.mjs` must exit 0. It proves the light theme is byte-identical to the pre-refactor baseline after resolving `var()` back to declared values. A task is not done until the gate passes.
 - **Contrast is WCAG 2.x relative luminance**, never Rec.601 luma. Linearise each sRGB channel with `c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)**2.4`, weight `0.2126 R + 0.7152 G + 0.0722 B`, ratio `(Ll + 0.05) / (Ld + 0.05)`. Floors: 4.5:1 text, 3:1 non-text.
 - **Token naming:** `--grp-<role>`, matching the existing `$grp-<role>` variable name where one exists. Name by role, never by derivation amount — `--grp-predelete-border-top`, never `--grp-predelete-lighten-4`.
@@ -455,7 +455,7 @@ git status --porcelain   # must be empty on the work branch
 
 - [ ] **Step 1** Follow the Conversion Procedure above for these four files.
 - [ ] **Step 2** `screen.scss:57` — `body { background: #fff; }` is the page background. It gets its own token `--grp-body-background`; do not fold it into `$grp-group-background-color`.
-- [ ] **Step 3** The 8 colour-function calls in `screen.scss` become Region A derived tokens per the Procedure step 3. `lighten($grp-link-color, 10)` appears three times (128, 270, 372) — one token, `--grp-link-color-bright`.
+- [x] **Step 3 — ALREADY DONE in Task 2** (same reason as Task 7 step 2). `--grp-link-color-bright` exists and is used at `screen.scss:132, 274, 376`. Do not recreate it.
 - [ ] **Step 4** `_reset.scss:` `mark { background-color: #ff9 }` — classify honestly; it is a browser-default reset, likely **new-token** since it is unreadable on dark.
 - [ ] **Step 5** Run `node tools/theme/css-equiv.mjs` and `node tools/theme/check-invariant.mjs`; both exit 0.
 - [ ] **Step 6** Commit: `git add grappelli/sass/screen.scss grappelli/sass/partials/typography grappelli/sass/partials/library/_reset.scss && git commit -m "tokens: convert literals in core sheet, typography and reset"`
@@ -495,7 +495,9 @@ git status --porcelain   # must be empty on the work branch
 - Produces: the pre-delete border token family.
 
 - [ ] **Step 1** Follow the Conversion Procedure for all six files.
-- [ ] **Step 2** The 8 colour-function calls in `_modules.scss` are pre-delete border shading at five distinct amounts (`darken 4`, `lighten 3`, `lighten 4`, `lighten 5`, `darken 6`). Name by role, not amount: `--grp-predelete-border-top`, `--grp-predelete-border-bottom`, `--grp-predelete-border-inline-start`, `--grp-predelete-border-inline-end`, `--grp-predelete-border-strong`.
+- [x] **Step 2 — ALREADY DONE in Task 2.** These calls could not be deferred: they operate on variables Region C re-points, so the build hard-errors without them. Task 2 hoisted all of them. Do not redo, and do not create new tokens for them — that would duplicate.
+
+  Corrections to what this step originally said, for the record: it is 7 predelete calls plus one that is not predelete at all (`_modules.scss:128` is `lighten($grp-module-border-color, 5)` → `--grp-module-border-top-color`); there are 6 predelete roles, not 5 (the sixth is `--grp-predelete-module-border-top-color`, `lighten …, 5` at `_modules.scss:448`); and every name carries a `-color` suffix — `--grp-predelete-border-top-color` and siblings — matching the `$grp-module-border-color` convention already in the file. A bare `--grp-predelete-border-top` would read like a compound shorthand.
 - [ ] **Step 3** `_tools.scss:33-52` passes literals as mixin arguments to `grp-background-gradient-icon-combo($object-tools-add-link, #666, #444, …)`. Per Procedure step 5, the **argument** becomes the variable. The mixin body is not touched.
 - [ ] **Step 4** Both gates exit 0.
 - [ ] **Step 5** Commit: `git add grappelli/sass/partials/layout grappelli/sass/partials/forms && git commit -m "tokens: convert literals in modules, tools, buttons and forms"`
