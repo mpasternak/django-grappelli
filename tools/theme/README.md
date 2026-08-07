@@ -147,6 +147,40 @@ source, confirm by hand (e.g. in a browser or a computed-style diff) that
 the rendered result is unchanged, then commit the updated baseline together
 with the SCSS change and an explanation in the commit message.
 
+**Baseline refresh history.**
+
+- **Task 14 (commit `788844bf` on `issue/1018-dark-theme`, "theme: wire
+  Django's admin dark mode switch"):** `grappelli/sass/screen.scss` gained
+  five brand-new light-theme rules from the new
+  `grappelli/sass/partials/skins/_grp-theme-toggle.scss` partial, styling
+  Django's `admin/color_theme_toggle.html` (now included from
+  `grappelli/templates/admin/base.html` inside `#grp-user-tools`):
+
+  ```css
+  #grp-user-tools .theme-toggle{cursor:pointer;border:0;margin:0;padding:0;background:rgba(0,0,0,0);vertical-align:middle}
+  #grp-user-tools .theme-toggle svg{display:none;width:1.2rem;height:1.2rem;vertical-align:middle;fill:#4fb2d3;color:#222}
+  #grp-user-tools .theme-toggle:hover svg{fill:#fff}
+  html[data-theme=auto] .theme-toggle svg.theme-icon-when-auto,html[data-theme=dark] .theme-toggle svg.theme-icon-when-dark,html[data-theme=light] .theme-toggle svg.theme-icon-when-light{display:block}
+  .visually-hidden{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0, 0, 0, 0);white-space:nowrap;border:0;color:#444;background-color:#fff}
+  ```
+
+  All five are genuinely new light-theme content (not a shorthand/longhand
+  rewrite of anything pre-existing), so `css-equiv.mjs` legitimately exited 1
+  against the old baseline. The fourth rule is the "worked example" mixed
+  selector list documented above; the gate correctly left it whole rather
+  than stripping the `dark` branch. Before regenerating, the resolved output
+  was diffed in full against the old baseline (both sheets, rule-by-rule) to
+  confirm these five rules were the *only* addition: `rtl.css`'s resolved
+  output was byte-identical to its old baseline (rtl.scss imports no part of
+  the new toggle partial), and `screen.css`'s resolved output matched the old
+  baseline everywhere except this contiguous five-rule block. `tools/theme/
+  baseline/screen.css` was then regenerated from that (otherwise-verified)
+  compile; `tools/theme/baseline/rtl.css` did not change and was recopied
+  unchanged for consistency. `css-equiv.mjs` exits 0 against the refreshed
+  baseline; `check-invariant.mjs` still reports 196 tokens in sync (the new
+  partial introduces no `$grp-*` tokens, only consumes existing ones);
+  `check-contrast.mjs` still exits 0 (no token values changed).
+
 **The gate is never loosened to make a run pass.** Do not relax the regexes
 in `resolve()`, do not add exceptions, do not compare a "normalized" or
 "sorted" version of the CSS, and do not delete/skip a stylesheet from
