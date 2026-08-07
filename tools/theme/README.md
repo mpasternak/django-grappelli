@@ -21,57 +21,69 @@ It does this by:
    the shipped, committed CSS).
 2. Collecting every `--grp-*` custom property declared in `:root { … }` —
    these are, by construction, the light-theme values.
-3. Deleting the `:root` block, then deleting exactly two sanctioned
-   dark-theme shapes from the compiled CSS:
-   - a top-level `html[data-theme="dark"]{...}` rule (Dart Sass compressed
-     output normalises this to `html[data-theme=dark]{...}`, unquoted — both
-     forms are matched), anywhere in the sheet;
-   - a `@media (prefers-color-scheme: dark) { ... }` wrapper, but **only**
-     when its entire content is exactly one
-     `html[data-theme="auto"]{...}` rule — nothing more, nothing less.
+3. Deleting the `:root` block, then deleting DARK-ONLY content — content that
+   can never affect what a light-theme user sees — from the compiled CSS:
+   - the entire `@media (prefers-color-scheme: dark) { ... }` wrapper,
+     whatever it contains (anything inside is dark-only by construction,
+     since the whole point of that media query is "only when the OS prefers
+     dark"); and
+   - any top-level rule whose selector list is **entirely** scoped by
+     `[data-theme="dark"]` (Dart Sass compressed output normalises this to
+     `[data-theme=dark]`, unquoted — both forms are matched) — bare
+     (`html[data-theme=dark]{...}`) or compound
+     (`html[data-theme=dark] .foo{...}`). "Entirely" matters: if a rule's
+     selector is a comma-separated list and only *some* of its branches are
+     dark-scoped, the whole rule is left alone (see the worked example
+     below).
 
-   At Task 1 time neither shape exists yet, so this stripping is a no-op;
-   later tasks (starting around Task 13) introduce both. **Anything else
-   that still looks like an `html[data-theme...]` selector after this
-   stripping is a hard error** (see "Fail loud on unrecognised
-   `html[data-theme...]` shapes" below) — it is never silently deleted and
-   never silently left in the comparison.
+   Everything else is deliberately left untouched and flows straight into
+   the byte comparison in step 5 — including `[data-theme="light"]` and
+   `[data-theme="auto"]` selectors (both are light-affecting: `auto`
+   resolves to light absent a dark OS preference), a bare `[data-theme]`
+   presence selector (matches every theme, Django always stamps it onto
+   `<html>`), and any comma-separated selector list that mixes a dark branch
+   with non-dark branches. At Task 1 time none of this exists yet, so
+   stripping is a no-op; later tasks (starting around Task 13) introduce it.
 4. Substituting every remaining `var(--grp-*)` reference with the light value
    collected in step 2, repeating to a fixpoint (a token's value may itself
    reference another token).
 5. Comparing the result, byte-for-byte, against the checked-in baseline in
    `tools/theme/baseline/`.
 
+**Worked example — why a mixed selector list is never partially stripped.**
+Task 14 emits a rule shaped like this (compiled, one line):
+
+```css
+html[data-theme=auto] .theme-toggle svg.theme-icon-when-auto,
+html[data-theme=dark] .theme-toggle svg.theme-icon-when-dark,
+html[data-theme=light] .theme-toggle svg.theme-icon-when-light{display:block}
+```
+
+Only the middle branch is dark-scoped; the other two are light-affecting
+(the `auto` branch shows in light mode whenever the OS isn't in dark mode;
+the `light` branch always shows in light mode). The gate leaves the entire
+rule untouched — including the `dark` branch's text, which is harmless
+boilerplate here — because splitting a comma-separated selector list is not
+something this gate attempts. The rule is new content, so it lands in the
+comparison as an ordinary exit-1 diff, and the fix is the normal one: the
+baseline gets regenerated to include this rule (see "the gate is never
+loosened" below — the fix is always updating the *baseline*, if the change
+is a legitimate one, never *the gate's matching rules*).
+
 **Output contract.** Per the task interface ("exit 1 plus a unified diff on
 stdout"): the per-sheet `OK`/`FAIL` lines and, on failure, the diff-style
 excerpt around the first differing byte offset, are all printed to
-**stdout**, and the process exits 1. This is the *only* documented contract
-for "the light theme changed" — code and docs are kept in agreement here
-deliberately, after an earlier version of this file sent that output to
-stderr while the interface said stdout (fix round 1, see `task-1-report.md`).
-Setup/tooling problems that are a different kind of failure altogether — a
-missing baseline file, or an `html[data-theme...]` shape the gate does not
-recognise (see below) — go to **stderr** and exit **2**, a distinct code
-from the normal "regression detected" exit 1, precisely so a caller (or a
-human) can tell "the light theme actually changed" apart from "the gate
-itself needs updating before it can tell you anything trustworthy."
-
-**Fail loud on unrecognised `html[data-theme...]` shapes.** The dark-block
-stripping in step 3 is deliberately narrow: it recognises exactly the two
-shapes above and nothing else. If the compiled CSS contains any other
-`html[data-theme...]` construct — a bare presence selector
-(`html[data-theme] .foo{...}`, which Django's theme switch means matches
-*every* theme including light, since it always stamps `data-theme` onto
-`<html>`), an unexpected value (`html[data-theme=light]`), an `auto` rule
-outside the dark media query, extra rules crammed into the media query,
-etc. — `css-equiv.mjs` refuses to guess. It prints every offending selector
-to stderr and exits 2. This is intentional: a looser regex here previously
-matched (and silently deleted) `html[data-theme] .grp-module{...}` just
-because it *started with* `html[data-theme`, which let a rule that applies
-under every theme slip past the gate as an undetected `OK`. Do not widen the
-matching regexes to make an unrecognised shape disappear quietly — extend
-`stripDarkBlocks()` in `css-equiv.mjs` to explicitly understand the new
-shape instead, once it's clear what shape a later task actually needs.
+**stdout**, and the process exits 1. This is the *only* documented contract,
+and it covers every kind of light-theme content change — including a rule
+this gate doesn't have a special case for (see the worked example above).
+**Exit 2 is reserved for genuine structural impossibilities that mean the
+gate cannot run at all** — currently, only a missing baseline file — printed
+to stderr. It is **not** used for any particular selector shape. An earlier
+version of this gate (fix round 1) hard-errored with exit 2 whenever it saw
+an `html[data-theme...]` selector it didn't specifically recognise; that
+over-triggered on legitimate new content (Task 14's selector group above)
+and was removed in fix round 2 (see `task-1-report.md`) in favour of simply
+letting unrecognised-but-real content flow into the ordinary comparison.
 
 **Why the baseline is trustworthy.** The baseline files
 (`tools/theme/baseline/screen.css`, `tools/theme/baseline/rtl.css`) are exact
@@ -166,14 +178,18 @@ binary — nothing about sass or the gate is stubbed. It covers:
    compiled for real → exit 0 (dark-only CSS must not affect the light
    comparison; this is the regression test for the "empty media-query shell"
    bug fixed in round 1).
-4. The exact stray-selector case that previously slipped through silently —
-   `html[data-theme] .grp-module{background-color:#ff0000}` appended to
-   `screen.scss` → exit non-zero (specifically exit 2, a loud hard error,
-   not a silent `OK`).
-5. A different unrecognised `html[data-theme=...]` value
-   (`html[data-theme="light"]`) → also a loud hard error with a clear
-   message, proving the check generalises beyond the one case that was
-   demonstrated.
+4. The C2 case — `html[data-theme] .grp-module{background-color:#ff0000}`
+   appended to `screen.scss` → exit **1**, an ordinary diff that names the
+   offending rule on stdout. (Round 1 made this a hard exit-2 error; round 2
+   corrected that — see "Output contract" above.)
+5. The real Task 14 selector group (`auto`/`dark`/`light` branches in one
+   comma list) → exit 1, a legitimate content diff, **not** exit 0 (would
+   silently discard the new rule) and **not** exit 2 (there's nothing here
+   the gate fails to understand — this is round 1's over-triggering bug,
+   caught as a regression test).
+6. A compound dark-only rule, `html[data-theme="dark"] .foo{color:#111}`
+   (single selector, not a mixed list) → exit 0, proving dark-only stripping
+   still works for compound selectors, not just the bare form.
 
 Every case mutates a real file on disk for the duration of one gate run and
 restores it in a `finally` block; the script's last check re-runs

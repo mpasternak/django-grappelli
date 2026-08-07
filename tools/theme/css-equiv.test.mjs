@@ -105,35 +105,60 @@ html[data-theme="dark"] {
     `  exit=${r.status}\n  stdout=${r.stdout}\n  stderr=${r.stderr}`);
 }
 
-// --- Case 4: C2 case — bare presence selector must now be caught -----------------
+// --- Case 4: C2 case — bare presence selector must now be an ORDINARY DIFF -------
 // html[data-theme] .grp-module{...} applies under EVERY theme (Django always
 // stamps data-theme onto <html>); it must never be silently stripped or
-// silently compared away. Must exit non-zero.
+// silently compared away. Round 2: it is no longer a hard error either — it
+// is light-affecting content, so it must flow into the comparison and show
+// up as a normal exit-1 diff that names the offending rule.
 {
   const c2Block = `\nhtml[data-theme] .grp-module { background-color: #ff0000; }\n`;
   const r = withRestoredFile(SCREEN, (text) => text + c2Block, runGate);
-  check('4. C2 stray presence-selector -> exit non-zero', r.status !== 0,
+  check('4. C2 stray presence-selector -> exit 1 (ordinary diff, not a hard error)',
+    r.status === 1,
     `  exit=${r.status}\n  stdout=${r.stdout}\n  stderr=${r.stderr}`);
-  check('4b. C2 case is a loud hard error (exit 2), not a silent pass or a plain diff',
-    r.status === 2 && /unexpected/i.test(r.stderr) && r.stderr.includes('html[data-theme]'),
-    `  exit=${r.status}\n  stderr=${r.stderr}`);
+  check('4b. C2 diff output names the offending rule on stdout',
+    r.stdout.includes('html[data-theme] .grp-module') && r.stderr === '',
+    `  exit=${r.status}\n  stdout=${r.stdout}\n  stderr=${r.stderr}`);
 }
 
-// --- Case 5: another unexpected html[data-theme...] variant -> hard error --------
-// A plausible-but-wrong future value (not "dark", not "auto") must also be
-// rejected loudly rather than silently compared.
+// --- Case 5: Task 14 toggle-icon selector group -> exit 1 (legitimate diff) ------
+// A single rule whose comma-separated selector list mixes auto/dark/light
+// branches. Only the "dark" branch is dark-only; the whole rule must NOT be
+// stripped (auto and light are light-affecting), so this must land as an
+// ordinary content diff requiring a baseline update — not exit 0 (it would
+// be silently discarding real new content) and not exit 2 (there is nothing
+// here the gate fails to understand; it's just new light-affecting CSS).
 {
-  const wrongValueBlock = `\nhtml[data-theme="light"] { color: green; }\n`;
-  const r = withRestoredFile(SCREEN, (text) => text + wrongValueBlock, runGate);
-  check('5. unexpected html[data-theme=...] value -> hard error with clear message',
-    r.status === 2 && /unexpected/i.test(r.stderr) && /data-theme/.test(r.stderr),
+  const task14Block = `
+html[data-theme="auto"] .theme-toggle svg.theme-icon-when-auto,
+html[data-theme="dark"] .theme-toggle svg.theme-icon-when-dark,
+html[data-theme="light"] .theme-toggle svg.theme-icon-when-light { display: block; }
+`;
+  const r = withRestoredFile(SCREEN, (text) => text + task14Block, runGate);
+  check('5. Task 14 mixed auto/dark/light selector group -> exit 1 (not 0, not 2)',
+    r.status === 1,
+    `  exit=${r.status}\n  stdout=${r.stdout}\n  stderr=${r.stderr}`);
+  check('5b. diff output shows the new rule (all three branches, incl. the dark one)',
+    r.stdout.includes('theme-icon-when-auto') && r.stderr === '',
+    `  exit=${r.status}\n  stdout=${r.stdout}\n  stderr=${r.stderr}`);
+}
+
+// --- Case 6: compound dark-only rule -> stripped -> exit 0 -----------------------
+// html[data-theme="dark"] .foo{...} (a single, entirely dark-scoped
+// selector, not a mixed comma list) must be recognised and fully stripped,
+// same as the bare html[data-theme="dark"]{...} form.
+{
+  const compoundDarkBlock = `\nhtml[data-theme="dark"] .foo { color: #111111; }\n`;
+  const r = withRestoredFile(SCREEN, (text) => text + compoundDarkBlock, runGate);
+  check('6. compound dark-only rule (html[data-theme=dark] .foo) -> exit 0', r.status === 0,
     `  exit=${r.status}\n  stdout=${r.stdout}\n  stderr=${r.stderr}`);
 }
 
 // --- Final sanity: files restored, tree clean -------------------------------------
 try {
   const gitStatus = execFileSync('git', ['status', '--porcelain'], { cwd: ROOT, encoding: 'utf8' });
-  check('6. git status --porcelain is empty after all cases restored', gitStatus.trim() === '',
+  check('7. git status --porcelain is empty after all cases restored', gitStatus.trim() === '',
     `  git status --porcelain output:\n${gitStatus}`);
 } catch (e) {
   console.log('  (skipped git status check: not run inside a git worktree, or git unavailable)');

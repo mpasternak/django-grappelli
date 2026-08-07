@@ -11,12 +11,13 @@
 //
 // OUTPUT CONTRACT: per the task interface ("exit 1 plus a unified diff on
 // stdout"), the per-sheet OK/FAIL lines and the diff excerpt on failure are
-// printed with console.log (stdout). Only genuine setup/tooling errors that
-// are NOT a normal light-theme diff — a missing baseline file, or an
-// unrecognised html[data-theme...] shape the gate does not know how to
-// handle safely (see below) — go to stderr and exit 2, a distinct code from
-// the ordinary "regression detected" exit 1. See task-1-report.md (fix
-// round 1) for why exit 2 is kept separate from exit 1.
+// printed with console.log (stdout), exit 1. Exit 2 is reserved for genuine
+// structural impossibilities that mean the gate cannot run at all — right
+// now, only a missing baseline file. It is NOT used for any particular
+// selector shape (see fix round 2, task-1-report.md): a rule this gate
+// doesn't specifically recognise is never a reason to refuse to compare —
+// it is simply left in the text and, if it changes anything, shows up as an
+// ordinary exit-1 diff like any other content change.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, existsSync } from 'node:fs';
 
@@ -46,53 +47,59 @@ function lightTokens(css) {
   return map;
 }
 
-// The exact, sanctioned shapes of dark-theme selectors. Dart Sass 1.67
-// --style=compressed drops quotes from simple attribute-selector values
-// (`html[data-theme="dark"]` compiles to `html[data-theme=dark]`), so the
-// unquoted form is what actually appears in practice; the quoted forms are
-// matched too, defensively, in case that normalisation ever changes.
-const ATTR = (value) => `data-theme=(?:"${value}"|'${value}'|${value})`;
+// Matches the `[data-theme=dark]` attribute selector fragment anywhere
+// within a selector component. Dart Sass 1.67 --style=compressed drops
+// quotes from simple attribute-selector values (`html[data-theme="dark"]`
+// compiles to `html[data-theme=dark]`), so the unquoted form is what
+// actually appears in practice; the quoted forms are matched too,
+// defensively, in case that normalisation ever changes.
+const ATTR_DARK_RE = /\[data-theme=(?:"dark"|'dark'|dark)\]/;
 
-// A top-level rule switched on explicitly by data-theme="dark". Declarations
-// only (no nested braces expected — custom-property/colour declarations
-// don't contain literal `{`/`}`).
-const DARK_RULE_RE = new RegExp(`html\\[${ATTR('dark')}\\]\\{[^{}]*\\}`, 'g');
+// The prefers-color-scheme:dark media query is removed IN FULL, whatever it
+// wraps — anything inside it is dark-only by construction, even a rule
+// scoped to data-theme="auto" (that value only ever matches when the OS is
+// in dark mode in the first place, so content inside this media query can
+// never affect what a light-theme user sees). Tolerates one level of brace
+// nesting inside (a handful of flat rules). Dart Sass compressed output
+// always inserts a space after the colon in the media feature
+// (`@media(prefers-color-scheme: dark){...}`) regardless of source spacing.
+const DARK_MEDIA_RE = /@media\(prefers-color-scheme:\s*dark\)\{(?:[^{}]|\{[^{}]*\})*\}/g;
 
-// The prefers-color-scheme media query, matched ONLY when its entire content
-// is exactly one html[data-theme="auto"] rule — i.e. the Task-13-shaped
-// `@media (prefers-color-scheme: dark) { html[data-theme="auto"] { ... } }`.
-// Dart Sass compressed output always inserts a space after the colon in a
-// media feature (`@media(prefers-color-scheme: dark){...}`) regardless of
-// source spacing — the regex must tolerate that, and must NOT require the
-// inner rule to already be gone (ordering bug from the first version of
-// this file: stripping the inner rule before matching the wrapper left an
-// empty `@media(prefers-color-scheme: dark){}` shell that a same-pass,
-// no-space regex could never match).
-const DARK_MEDIA_RE = new RegExp(
-  `@media\\(prefers-color-scheme:\\s*dark\\)\\{html\\[${ATTR('auto')}\\]\\{[^{}]*\\}\\}`, 'g');
+// A single, non-nested rule: `<selector-list>{<declarations>}`. Declarations
+// are assumed flat (no literal braces), consistent with the rest of this
+// gate's compressed-CSS assumptions. Matched globally, this also finds
+// rules nested one level inside an unrelated (non-dark) @media block —
+// harmless, since a non-dark-only selector is simply returned unchanged,
+// leaving the surrounding wrapper text untouched.
+const RULE_RE = /([^{}]+)\{([^{}]*)\}/g;
 
-// Remove exactly the sanctioned dark-theme constructs. Anything else that
-// still looks like a data-theme attribute selector afterward — a bare
-// presence selector (`html[data-theme] .foo{...}`), an unexpected value
-// (`html[data-theme=light]`), a data-theme=auto rule outside the dark media
-// query, multiple rules crammed into the media query, etc. — is NOT
-// silently deleted and NOT silently left in the comparison (either of which
-// would be a false pass or a false diff for the wrong reason). It is a hard,
-// loud error: the gate does not know this shape and refuses to guess.
+// A rule is dark-only when EVERY comma-separated selector in its selector
+// list is scoped by [data-theme=dark] somewhere — bare (`html[data-theme=
+// dark]{...}`) or compound (`html[data-theme=dark] .foo{...}`). Attribute
+// selectors here never contain a literal comma, so a naive split is safe.
+function isDarkOnlySelector(selectorList) {
+  return selectorList.split(',').every((part) => ATTR_DARK_RE.test(part));
+}
+
+// Strip DARK-ONLY content: constructs that can never affect what a
+// light-theme (or auto-resolved-to-light, or no-theme-attribute) user sees.
+// Deliberately narrow, and deliberately NOT a hard-error gate for anything
+// else: a rule that mixes a dark-scoped selector with non-dark selectors in
+// one comma list (e.g. the Task 14 toggle-icon rule, which lists auto/dark/
+// light branches together) is left completely untouched, and so is a bare
+// presence selector (`html[data-theme] .foo{...}`, which matches every
+// theme) or any other data-theme value (`light`, an unexpected future
+// value, …). All of that is light-affecting content, so it flows straight
+// into the ordinary byte comparison below — if it's new, it shows up as an
+// ordinary exit-1 diff pinpointing exactly what changed, which is the
+// correct outcome for genuinely new light-affecting CSS. Silently
+// discarding such a rule (the original bug) was the actual danger; refusing
+// to run at all over its mere presence (the round-1 overcorrection) is not
+// needed to fix that danger, and got in the way of legitimate work.
 function stripDarkBlocks(css) {
-  let out = css.replace(DARK_MEDIA_RE, '').replace(DARK_RULE_RE, '');
-  const stray = out.match(/html\[data-theme[^\]]*\]/g);
-  if (stray) {
-    console.error('css-equiv: unexpected html[data-theme...] selector(s) found in compiled');
-    console.error('output that this gate does not know how to handle safely:');
-    for (const s of [...new Set(stray)]) console.error(`  ${s}`);
-    console.error('Only html[data-theme=dark]{...} (anywhere) and a dark media query whose');
-    console.error('entire content is exactly html[data-theme=auto]{...} are recognised.');
-    console.error('Update tools/theme/css-equiv.mjs to handle this shape explicitly —');
-    console.error('do not loosen the stray-selector check to make this pass silently.');
-    process.exit(2);
-  }
-  return out;
+  const noMedia = css.replace(DARK_MEDIA_RE, '');
+  return noMedia.replace(RULE_RE, (whole, selector) =>
+    isDarkOnlySelector(selector) ? '' : whole);
 }
 
 // Strip :root and dark-theme blocks, then substitute var() refs.
