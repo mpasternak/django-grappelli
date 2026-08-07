@@ -1,0 +1,530 @@
+{
+  "generated": "2026-08-07T17:21:20.513Z",
+  "playwright": "1.62.1",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "deviceScaleFactor": 1,
+  "clock": "2026-08-07T12:00:00.000Z",
+  "base": "http://127.0.0.1:8018",
+  "note": "Served from demo/ with FRESHLY COMPILED screen.css/rtl.css; grappelli/static/*.css are stale until Task 17.",
+  "shots": [
+    {
+      "theme": "light",
+      "scenario": "login",
+      "title": "Login",
+      "closes": "-",
+      "file": "login--light.png",
+      "bytes": 17230,
+      "sha256": "81dcabe65176c0b3"
+    },
+    {
+      "theme": "light",
+      "scenario": "dashboard",
+      "title": "Dashboard / index",
+      "closes": "defect 1 (nav + breadcrumbs)",
+      "file": "dashboard--light.png",
+      "bytes": 35694,
+      "sha256": "171edddd8ea51b5b"
+    },
+    {
+      "theme": "light",
+      "scenario": "changelist",
+      "title": "Changelist (filters, date hierarchy, sortable columns, row actions)",
+      "closes": "defect 5 (filter styles)",
+      "file": "changelist--light.png",
+      "bytes": 225091,
+      "sha256": "e800271b9fc75c14"
+    },
+    {
+      "theme": "light",
+      "scenario": "changelist-filter-open",
+      "title": "Changelist with the filter pulldown open",
+      "closes": "defect 5 (filter styles)",
+      "file": "changelist-filter-open--light.png",
+      "bytes": 246447,
+      "sha256": "4982071d91ead452"
+    },
+    {
+      "theme": "light",
+      "scenario": "changelist-filtered",
+      "title": "Changelist with filters applied",
+      "closes": "defect 5",
+      "file": "changelist-filtered--light.png",
+      "bytes": 67197,
+      "sha256": "975e5d6d5f2c29f1"
+    },
+    {
+      "theme": "light",
+      "scenario": "changelist-search",
+      "title": "Changelist with search",
+      "closes": "defect 4 (search field icon)",
+      "file": "changelist-search--light.png",
+      "bytes": 69993,
+      "sha256": "c55cbc63482b1718"
+    },
+    {
+      "theme": "light",
+      "scenario": "changelist-datehierarchy",
+      "title": "Changelist date hierarchy drilled in",
+      "closes": "-",
+      "file": "changelist-datehierarchy--light.png",
+      "bytes": 68683,
+      "sha256": "120ae820dded3701"
+    },
+    {
+      "theme": "light",
+      "scenario": "changelist-actions-armed",
+      "title": "Changelist with rows selected (action bar armed)",
+      "closes": "",
+      "file": "changelist-actions-armed--light.png",
+      "bytes": 228892,
+      "sha256": "aace8b204797ff94"
+    },
+    {
+      "theme": "light",
+      "scenario": "changeform",
+      "title": "Change form (fieldsets, collapsibles, readonly, inlines, related widgets)",
+      "closes": "defect 2 (h2/h3 module titles), defect 3 (related widget)",
+      "file": "changeform--light.png",
+      "bytes": 168922,
+      "sha256": "b43082f7aeb70e67"
+    },
+    {
+      "theme": "light",
+      "scenario": "changeform-collapsed-opened",
+      "title": "Change form with the closed fieldset expanded",
+      "closes": "",
+      "file": "changeform-collapsed-opened--light.png",
+      "bytes": 171909,
+      "sha256": "c1fb05108eaab0d7"
+    },
+    {
+      "theme": "light",
+      "scenario": "changeform-errors",
+      "title": "Change form in a validation error state",
+      "closes": "",
+      "file": "changeform-errors--light.png",
+      "bytes": 175193,
+      "sha256": "3841bb42bed34735"
+    },
+    {
+      "theme": "light",
+      "scenario": "addform",
+      "title": "Add form (empty inlines, empty related widgets)",
+      "closes": "",
+      "file": "addform--light.png",
+      "bytes": 88202,
+      "sha256": "792974983d38e646"
+    },
+    {
+      "theme": "light",
+      "scenario": "delete-confirmation",
+      "title": "Delete confirmation",
+      "closes": "-",
+      "file": "delete-confirmation--light.png",
+      "bytes": 74607,
+      "sha256": "f4c42dfc1b911383"
+    },
+    {
+      "theme": "light",
+      "scenario": "related-popup",
+      "title": "Related-object lookup popup",
+      "closes": "",
+      "file": "related-popup--light.png",
+      "bytes": 40012,
+      "sha256": "f4a0e802c18d0301"
+    },
+    {
+      "theme": "light",
+      "scenario": "datepicker",
+      "title": "jQuery UI datepicker open",
+      "closes": "",
+      "file": "datepicker--light.png",
+      "bytes": 197695,
+      "sha256": "401c3c5c8d072e11"
+    },
+    {
+      "theme": "light",
+      "scenario": "timepicker",
+      "title": "grappelli timepicker open",
+      "closes": "",
+      "file": "timepicker--light.png",
+      "bytes": 193270,
+      "sha256": "53b90b006ccb9d47"
+    },
+    {
+      "theme": "light",
+      "scenario": "grp-autocomplete-fk",
+      "title": "grappelli FK autocomplete menu open",
+      "closes": "",
+      "file": "grp-autocomplete-fk--light.png",
+      "bytes": 185529,
+      "sha256": "07a198b0dd139658"
+    },
+    {
+      "theme": "light",
+      "scenario": "grp-autocomplete-m2m",
+      "title": "grappelli M2M autocomplete menu open",
+      "closes": "",
+      "file": "grp-autocomplete-m2m--light.png",
+      "bytes": 185272,
+      "sha256": "7bb71e7721ed4a24"
+    },
+    {
+      "theme": "light",
+      "scenario": "select2-autocomplete",
+      "title": "Django select2 autocomplete dropdown open",
+      "closes": "",
+      "file": "select2-autocomplete--light.png",
+      "bytes": 182406,
+      "sha256": "f39d1807330404f8"
+    },
+    {
+      "theme": "light",
+      "scenario": "sortable-drag",
+      "title": "Tabular inline mid-drag (ui-sortable helper + placeholder)",
+      "closes": "",
+      "file": "sortable-drag--light.png",
+      "bytes": 170856,
+      "sha256": "f59287e8bff00374"
+    },
+    {
+      "theme": "light",
+      "scenario": "author-changelist",
+      "title": "Author changelist (date hierarchy on a DateField)",
+      "closes": "",
+      "file": "author-changelist--light.png",
+      "bytes": 112469,
+      "sha256": "b2f2d9a0e5719b3a"
+    },
+    {
+      "theme": "light",
+      "scenario": "genre-add",
+      "title": "Genre add form (prepopulated slug, minimal chrome)",
+      "closes": "",
+      "file": "genre-add--light.png",
+      "bytes": 28677,
+      "sha256": "fc7c9441c4a2bc37"
+    },
+    {
+      "theme": "light",
+      "scenario": "nav-grabber-synthetic",
+      "title": "SYNTHETIC: nav-grabber.gif texture forced onto a table",
+      "closes": "",
+      "file": "nav-grabber-synthetic--light.png",
+      "bytes": 226813,
+      "sha256": "3ed64e9a8fe06f17"
+    },
+    {
+      "theme": "light",
+      "scenario": "toggle-narrow",
+      "title": "Theme toggle at a narrow viewport",
+      "closes": "",
+      "file": "toggle-narrow--light.png",
+      "bytes": 33801,
+      "sha256": "653c948a7faad34f"
+    },
+    {
+      "theme": "light",
+      "scenario": "rtl-dashboard",
+      "title": "Dashboard under dir=rtl",
+      "closes": "",
+      "file": "rtl-dashboard--light.png",
+      "bytes": 30680,
+      "sha256": "ea7a262a88f0ea05"
+    },
+    {
+      "theme": "light",
+      "scenario": "rtl-changeform",
+      "title": "Change form under dir=rtl",
+      "closes": "",
+      "file": "rtl-changeform--light.png",
+      "bytes": 166920,
+      "sha256": "bbfb789961f5fbe4"
+    },
+    {
+      "theme": "dark",
+      "scenario": "login",
+      "title": "Login",
+      "closes": "-",
+      "file": "login--dark.png",
+      "bytes": 17136,
+      "sha256": "738f0582b9c51314"
+    },
+    {
+      "theme": "dark",
+      "scenario": "dashboard",
+      "title": "Dashboard / index",
+      "closes": "defect 1 (nav + breadcrumbs)",
+      "file": "dashboard--dark.png",
+      "bytes": 35917,
+      "sha256": "3ccd4b07a95d467a"
+    },
+    {
+      "theme": "dark",
+      "scenario": "changelist",
+      "title": "Changelist (filters, date hierarchy, sortable columns, row actions)",
+      "closes": "defect 5 (filter styles)",
+      "file": "changelist--dark.png",
+      "bytes": 226539,
+      "sha256": "cede4d21add46fd0"
+    },
+    {
+      "theme": "dark",
+      "scenario": "changelist-filter-open",
+      "title": "Changelist with the filter pulldown open",
+      "closes": "defect 5 (filter styles)",
+      "file": "changelist-filter-open--dark.png",
+      "bytes": 241887,
+      "sha256": "3d4dbebcdc87f0d1"
+    },
+    {
+      "theme": "dark",
+      "scenario": "changelist-filtered",
+      "title": "Changelist with filters applied",
+      "closes": "defect 5",
+      "file": "changelist-filtered--dark.png",
+      "bytes": 67262,
+      "sha256": "670d0919444c1874"
+    },
+    {
+      "theme": "dark",
+      "scenario": "changelist-search",
+      "title": "Changelist with search",
+      "closes": "defect 4 (search field icon)",
+      "file": "changelist-search--dark.png",
+      "bytes": 70085,
+      "sha256": "e7e11dc673482616"
+    },
+    {
+      "theme": "dark",
+      "scenario": "changelist-datehierarchy",
+      "title": "Changelist date hierarchy drilled in",
+      "closes": "-",
+      "file": "changelist-datehierarchy--dark.png",
+      "bytes": 68912,
+      "sha256": "f367c7b0beae413a"
+    },
+    {
+      "theme": "dark",
+      "scenario": "changelist-actions-armed",
+      "title": "Changelist with rows selected (action bar armed)",
+      "closes": "",
+      "file": "changelist-actions-armed--dark.png",
+      "bytes": 230595,
+      "sha256": "40404213593dcf0b"
+    },
+    {
+      "theme": "dark",
+      "scenario": "changeform",
+      "title": "Change form (fieldsets, collapsibles, readonly, inlines, related widgets)",
+      "closes": "defect 2 (h2/h3 module titles), defect 3 (related widget)",
+      "file": "changeform--dark.png",
+      "bytes": 172612,
+      "sha256": "e1df1a48c6e676be"
+    },
+    {
+      "theme": "dark",
+      "scenario": "changeform-collapsed-opened",
+      "title": "Change form with the closed fieldset expanded",
+      "closes": "",
+      "file": "changeform-collapsed-opened--dark.png",
+      "bytes": 175819,
+      "sha256": "6ca0f0e702b8fee3"
+    },
+    {
+      "theme": "dark",
+      "scenario": "changeform-errors",
+      "title": "Change form in a validation error state",
+      "closes": "",
+      "file": "changeform-errors--dark.png",
+      "bytes": 178817,
+      "sha256": "4627b231c7b8a70f"
+    },
+    {
+      "theme": "dark",
+      "scenario": "addform",
+      "title": "Add form (empty inlines, empty related widgets)",
+      "closes": "",
+      "file": "addform--dark.png",
+      "bytes": 90432,
+      "sha256": "4d730b49d0105970"
+    },
+    {
+      "theme": "dark",
+      "scenario": "delete-confirmation",
+      "title": "Delete confirmation",
+      "closes": "-",
+      "file": "delete-confirmation--dark.png",
+      "bytes": 75710,
+      "sha256": "a8d767b6516fd73d"
+    },
+    {
+      "theme": "dark",
+      "scenario": "related-popup",
+      "title": "Related-object lookup popup",
+      "closes": "",
+      "file": "related-popup--dark.png",
+      "bytes": 40014,
+      "sha256": "944791dd442d6ca3"
+    },
+    {
+      "theme": "dark",
+      "scenario": "datepicker",
+      "title": "jQuery UI datepicker open",
+      "closes": "",
+      "file": "datepicker--dark.png",
+      "bytes": 194846,
+      "sha256": "c04ad6b26cf30a0c"
+    },
+    {
+      "theme": "dark",
+      "scenario": "timepicker",
+      "title": "grappelli timepicker open",
+      "closes": "",
+      "file": "timepicker--dark.png",
+      "bytes": 191292,
+      "sha256": "3ab31c8dc9810bb1"
+    },
+    {
+      "theme": "dark",
+      "scenario": "grp-autocomplete-fk",
+      "title": "grappelli FK autocomplete menu open",
+      "closes": "",
+      "file": "grp-autocomplete-fk--dark.png",
+      "bytes": 182865,
+      "sha256": "cd6f2b5d0a9d1d67"
+    },
+    {
+      "theme": "dark",
+      "scenario": "grp-autocomplete-m2m",
+      "title": "grappelli M2M autocomplete menu open",
+      "closes": "",
+      "file": "grp-autocomplete-m2m--dark.png",
+      "bytes": 183311,
+      "sha256": "af24ccde8aabedf2"
+    },
+    {
+      "theme": "dark",
+      "scenario": "select2-autocomplete",
+      "title": "Django select2 autocomplete dropdown open",
+      "closes": "",
+      "file": "select2-autocomplete--dark.png",
+      "bytes": 182465,
+      "sha256": "b617d489fe812943"
+    },
+    {
+      "theme": "dark",
+      "scenario": "sortable-drag",
+      "title": "Tabular inline mid-drag (ui-sortable helper + placeholder)",
+      "closes": "",
+      "file": "sortable-drag--dark.png",
+      "bytes": 174461,
+      "sha256": "9cc91ae62bb8abe2"
+    },
+    {
+      "theme": "dark",
+      "scenario": "author-changelist",
+      "title": "Author changelist (date hierarchy on a DateField)",
+      "closes": "",
+      "file": "author-changelist--dark.png",
+      "bytes": 112083,
+      "sha256": "761d36d58344b2a5"
+    },
+    {
+      "theme": "dark",
+      "scenario": "genre-add",
+      "title": "Genre add form (prepopulated slug, minimal chrome)",
+      "closes": "",
+      "file": "genre-add--dark.png",
+      "bytes": 28779,
+      "sha256": "043aa838c79e55af"
+    },
+    {
+      "theme": "dark",
+      "scenario": "nav-grabber-synthetic",
+      "title": "SYNTHETIC: nav-grabber.gif texture forced onto a table",
+      "closes": "",
+      "file": "nav-grabber-synthetic--dark.png",
+      "bytes": 228505,
+      "sha256": "b65ba148863ffb60"
+    },
+    {
+      "theme": "dark",
+      "scenario": "toggle-narrow",
+      "title": "Theme toggle at a narrow viewport",
+      "closes": "",
+      "file": "toggle-narrow--dark.png",
+      "bytes": 34143,
+      "sha256": "069f17b24d5e8d93"
+    },
+    {
+      "theme": "dark",
+      "scenario": "rtl-dashboard",
+      "title": "Dashboard under dir=rtl",
+      "closes": "",
+      "file": "rtl-dashboard--dark.png",
+      "bytes": 30728,
+      "sha256": "930552c954bffa8d"
+    },
+    {
+      "theme": "dark",
+      "scenario": "rtl-changeform",
+      "title": "Change form under dir=rtl",
+      "closes": "",
+      "file": "rtl-changeform--dark.png",
+      "bytes": 170662,
+      "sha256": "58401a3bb5322d54"
+    },
+    {
+      "toggleCycle": [
+        {
+          "step": 0,
+          "attr": "auto",
+          "stored": "auto",
+          "visibleIcons": [
+            "theme-icon-when-auto"
+          ],
+          "bodyBg": "rgb(255, 255, 255)",
+          "file": "toggle-state-0-auto.png",
+          "bytes": 2536
+        },
+        {
+          "step": 1,
+          "attr": "dark",
+          "stored": "dark",
+          "visibleIcons": [
+            "theme-icon-when-dark"
+          ],
+          "bodyBg": "rgb(27, 27, 27)",
+          "file": "toggle-state-1-dark.png",
+          "bytes": 2550
+        },
+        {
+          "step": 2,
+          "attr": "light",
+          "stored": "light",
+          "visibleIcons": [
+            "theme-icon-when-light"
+          ],
+          "bodyBg": "rgb(255, 255, 255)",
+          "file": "toggle-state-2-light.png",
+          "bytes": 2627
+        },
+        {
+          "step": 3,
+          "attr": "auto",
+          "stored": "auto",
+          "visibleIcons": [
+            "theme-icon-when-auto"
+          ],
+          "bodyBg": "rgb(255, 255, 255)",
+          "file": "toggle-state-3-auto.png",
+          "bytes": 2509
+        }
+      ]
+    }
+  ]
+}
