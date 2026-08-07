@@ -18,36 +18,26 @@ the best any pixel of the icon achieves, i.e. how visible the icon is at its str
 
 | | measurements | failures |
 |---|---|---|
-| light | 1201 | 79 |
-| dark | 1201 | 11 |
+| light | 1253 | 79 |
+| dark | 1253 | 5 |
 
-- **dark failures introduced by this branch: 7**
-- dark failures that also fail in light (inherited): 4
+- **dark failures introduced by this branch: 2**
+- dark failures that also fail in light (inherited): 3
 - pre-existing light failures (recorded, NOT fixed): 79
-- jQuery UI declarations winning the cascade from the vendored sheet: 3
-- structural defects (things contrast arithmetic cannot see): 5 distinct
+- jQuery UI declarations winning the cascade from the vendored sheet: 0
+- structural defects (things contrast arithmetic cannot see): 2 distinct
 
 ## 0. Structural defects - things no contrast check could have found
 
 | severity | id | detail | themes | scenarios |
 |---|---|---|---|---|
-| **critical** | `toggle-icon-count` | theme toggle paints 0 icons (expected exactly 1) with data-theme="light"; visible: [none] | light | 24 pages |
-| **critical** | `toggle-icon-count` | theme toggle paints 0 icons (expected exactly 1) with data-theme="dark"; visible: [none] | dark | 24 pages |
-| **critical** | `unpainted-canvas` | neither <html> nor <body> paints a background (body=rgba(0, 0, 0, 0), html=rgba(0, 0, 0, 0)); the page falls back to the user agent's white canvas, and every transparent element composites over white | dark | rtl-dashboard, rtl-changeform |
-| **important** | `defs-svg-in-layout` | svg.base-svgs holds only <symbol> but is display:inline, occupying 300x150px at y=802 | light, dark | 26 pages |
 | **important** | `toggle-missing` | no .theme-toggle on this page | light, dark | related-popup |
 | **important** | `horizontal-overflow` | document scrollWidth 960 > clientWidth 700 | light, dark | toggle-narrow |
-| **minor** | `unpainted-canvas` | neither <html> nor <body> paints a background (body=rgba(0, 0, 0, 0), html=rgba(0, 0, 0, 0)); the page falls back to the user agent's white canvas, and every transparent element composites over white | light | rtl-dashboard, rtl-changeform |
 
 ## 1. Dark-theme failures introduced by this branch (blocking)
 
 | ratio | floor | kind | element | fg | bg | where |
 |---|---|---|---|---|---|---|
-| **1.12** | 3 | icon | `ul.grp-object-tools > li > a.grp-add-link.grp-state-focus` + `spritesheet-dark-1694777276.png` | `#7c7c7c` | `#277d9a` | changelist (hover:#grp-content-title .grp-object-tools a) |
-| **1.43** | 3 | text | `header#grp-content-title > header > h1` "ניהול אתר" | `#d8d8d8` | `#ffffff` | rtl-dashboard |
-| **1.43** | 3 | text | `header#grp-content-title > h1` "שינוי book" | `#d8d8d8` | `#ffffff` | rtl-changeform |
-| **2.60** | 3 | icon | `ul.grp-object-tools > li > a.grp-add-link.grp-state-focus` + `spritesheet-dark-1694777276.png` | `#7c7c7c` | `#3d3d3d` | changelist, changelist-filter-open, changelist-filtered, changelist-search, changelist-datehierarchy, changelist-actions-armed, related-popup, author-changelist, nav-grabber-synthetic |
-| **3.06** | 4.5 | text | `form#book_form > div > p.errornote` "Please correct the errors below." | `#ffffff` | `#e07373` | changeform-errors |
 | **4.05** | 4.5 | text | `ul.grp-horizontal-list.grp-float-left > li.grp-action-counter > span.grp-button.grp-button-state-inactive.grp-action-counter` "0 of 20 selected" | `#8a8a8a` | `#2c2c2c` | changelist, changelist-filter-open, changelist-filtered, changelist-search, changelist-datehierarchy, changelist-actions-armed, author-changelist, nav-grabber-synthetic |
 | **4.05** | 4.5 | text | `ul.grp-horizontal-list.grp-float-left > li.grp-action-counter > span.grp-button.grp-button-state-inactive.grp-action-counter` "0 of 20 selected" | `#8a8a8a` | `#2c2c2c` | changelist (hover:.grp-changelist-actions button) |
 
@@ -59,7 +49,6 @@ pointing at light - the ratio still has to be judged on its own.
 
 | ratio | floor | kind | element | fg | bg | where |
 |---|---|---|---|---|---|---|
-| **1.77** | 4.5 | text | `ul.grp-object-tools > li > a` "היסטוריה" | `#cccccc` | `#999999` | rtl-changeform |
 | **4.08** | 4.5 | text | `div > div.grp-float-left > a.grp-button.grp-delete-link` "Delete" | `#e9d0d0` | `#a94141` | changeform, changeform-collapsed-opened, changeform-errors, datepicker, timepicker, grp-autocomplete-fk, grp-autocomplete-m2m, select2-autocomplete, sortable-drag, rtl-changeform |
 | **4.10** | 4.5 | text | `ul > li.grp-float-left > a.grp-button.grp-cancel-link` "No, take me back" | `#d9d9d9` | `#656565` | delete-confirmation |
 | **4.18** | 4.5 | text | `li.grp-float-left.grp-changelist-actions > div.grp-changelist-actions > button.grp-button` "Go" | `#cadadf` | `#2a6b80` | changelist, changelist-filter-open, changelist-filtered, changelist-search, changelist-datehierarchy, changelist-actions-armed, author-changelist, nav-grabber-synthetic |
@@ -158,11 +147,7 @@ row here exists on `master` today.
 cascade is that vendored sheet, i.e. a colour `_jquery-ui.scss` never overrode.
 They are light-theme colours and they render identically in dark.
 
-| property | winning selector (jquery-ui.min.css) | value | seen on | in |
-|---|---|---|---|---|
-| `color` | `.ui-widget-content` | `rgb(51, 51, 51)` | `div#ui-datepicker-div` | datepicker, grp-autocomplete-fk, grp-autocomplete-m2m |
-| `border-top-color` | `.ui-widget.ui-widget-content` | `rgb(197, 197, 197)` | `div#ui-datepicker-div` | datepicker, grp-autocomplete-fk, grp-autocomplete-m2m |
-| `border-left-color` | `.ui-widget.ui-widget-content` | `rgb(197, 197, 197)` | `div#ui-datepicker-div` | datepicker, grp-autocomplete-fk, grp-autocomplete-m2m |
+_none observed_
 
 ## 5. Scenario coverage
 
@@ -192,8 +177,8 @@ They are light-theme colours and they render identically in dark.
 | light | genre-add | light | rgb(255, 255, 255) | ok |
 | light | nav-grabber-synthetic | light | rgb(255, 255, 255) | ok |
 | light | toggle-narrow | light | rgb(255, 255, 255) | ok |
-| light | rtl-dashboard | light | rgba(0, 0, 0, 0) | ok |
-| light | rtl-changeform | light | rgba(0, 0, 0, 0) | ok |
+| light | rtl-dashboard | light | rgb(255, 255, 255) | ok |
+| light | rtl-changeform | light | rgb(255, 255, 255) | ok |
 | dark | login | dark | rgb(27, 27, 27) | ok |
 | dark | dashboard | dark | rgb(27, 27, 27) | ok |
 | dark | changelist | dark | rgb(27, 27, 27) | ok |
@@ -218,8 +203,8 @@ They are light-theme colours and they render identically in dark.
 | dark | genre-add | dark | rgb(27, 27, 27) | ok |
 | dark | nav-grabber-synthetic | dark | rgb(27, 27, 27) | ok |
 | dark | toggle-narrow | dark | rgb(27, 27, 27) | ok |
-| dark | rtl-dashboard | dark | rgba(0, 0, 0, 0) | ok |
-| dark | rtl-changeform | dark | rgba(0, 0, 0, 0) | ok |
+| dark | rtl-dashboard | dark | rgb(27, 27, 27) | ok |
+| dark | rtl-changeform | dark | rgb(27, 27, 27) | ok |
 
 ## 6. Sprite backdrops actually observed
 
@@ -229,8 +214,6 @@ surfaces genuinely carry an icon.
 
 | element | sprite | backdrop | best icon pixel | ratio | state |
 |---|---|---|---|---|---|
-| `ul.grp-object-tools > li > a.grp-add-link.grp-state-focus` | spritesheet-dark-1694777276.png | `#277d9a` | `#7c7c7c` | 1.12 | hover:#grp-content-title .grp-object-tools a |
-| `ul.grp-object-tools > li > a.grp-add-link.grp-state-focus` | spritesheet-dark-1694777276.png | `#3d3d3d` | `#7c7c7c` | 2.60 | rest |
 | `a#change_id_author` | spritesheet-dark-1694777276.png | `#2b2b2b` | `#767676` | 3.13 | rest |
 | `a#lookup_id_publisher` | spritesheet-dark-1694777276.png | `#1a5366` | `#44afcc` | 3.34 | rest |
 | `a#lookup_id_translator` | spritesheet-dark-1694777276.png | `#1a5366` | `#44afcc` | 3.34 | rest |
@@ -240,13 +223,14 @@ surfaces genuinely carry an icon.
 | `div.c-2 > p.date > button.ui-datepicker-trigger` | spritesheet-dark-1694777276.png | `#1a5366` | `#44afcc` | 3.34 | rest |
 | `ul.grp-tools > li.grp-delete-handler-container > a.grp-icon.grp-delete-handler` | spritesheet-dark-1694777276.png | `#2b2b2b` | `#d34f4f` | 3.37 | hover:.grp-delete-handler |
 | `span.selection > span.select2-selection.select2-selection--single > span.select2-selection__arrow` | spritesheet-dark-1694777276.png | `#212121` | `#787878` | 3.63 | rest |
-| `ul.grp-tools > li > a.grp-icon.grp-drag-handler.ui-sortable-handle` | spritesheet-dark-1694777276.png | `#474700` | `#40abcf` | 3.66 | rest |
+| `ul.grp-tools > li > a.grp-icon.grp-drag-handler.ui-sortable-handle` | spritesheet-dark-1694777276.png | `#48461c` | `#40abcf` | 3.66 | rest |
 | `a#remove_id_publisher` | spritesheet-dark-1694777276.png | `#212121` | `#7b7b7b` | 3.82 | rest |
 | `a#remove_id_genres` | spritesheet-dark-1694777276.png | `#212121` | `#7b7b7b` | 3.82 | rest |
 | `div.grp-filter > div.grp-pulldown-container > a.grp-button.grp-pulldown-handler` | spritesheet-dark-1694777276.png | `#3a3a3a` | `#40abcf` | 4.30 | rest |
 | `div.grp-filter > div.grp-pulldown-container.grp-pulldown-state-open > a.grp-button.grp-pulldown-handler` | spritesheet-dark-1694777276.png | `#1a5366` | `#bbbbbb` | 4.42 | rest |
 | `a#lookup_id_publisher` | spritesheet-dark-1694777276.png | `#3a3a3a` | `#44afcc` | 4.47 | hover:.related-lookup |
-| `ul.grp-tools > li.grp-delete-handler-container > a.grp-icon.grp-delete-handler` | spritesheet-dark-1694777276.png | `#474700` | `#bbbbbb` | 5.04 | rest |
+| `ul.grp-object-tools > li > a.grp-add-link.grp-state-focus` | spritesheet-dark-1694777276.png | `#277d9a` | `#ffffff` | 4.68 | hover:#grp-content-title .grp-object-tools a |
+| `ul.grp-tools > li.grp-delete-handler-container > a.grp-icon.grp-delete-handler` | spritesheet-dark-1694777276.png | `#48461c` | `#bbbbbb` | 5.04 | rest |
 | `ul.grp-actions > li.grp-icon.grp-add-link > a` | spritesheet-dark-1694777276.png | `#2b2b2b` | `#42a7c2` | 5.07 | rest |
 | `th.sortable.column-published.sorted > div.grp-sortoptions > a.grp-toggle.grp-descending` | spritesheet-dark-1694777276.png | `#333333` | `#a9a9a9` | 5.38 | rest |
 | `th.sortable.column-name.sorted > div.grp-sortoptions > a.grp-toggle.grp-ascending` | spritesheet-dark-1694777276.png | `#333333` | `#a9a9a9` | 5.38 | rest |
@@ -268,6 +252,7 @@ surfaces genuinely carry an icon.
 | `ul.grp-tools > li > a.grp-icon.grp-open-handler` | spritesheet-dark-1694777276.png | `#212121` | `#bbbbbb` | 8.39 | rest |
 | `ul.grp-tools > li > a.grp-icon.grp-close-handler` | spritesheet-dark-1694777276.png | `#212121` | `#bbbbbb` | 8.39 | rest |
 | `ul.grp-tools > li > a.grp-icon.grp-add-handler` | spritesheet-dark-1694777276.png | `#212121` | `#bebebe` | 8.66 | rest |
+| `ul.grp-object-tools > li > a.grp-add-link.grp-state-focus` | spritesheet-dark-1694777276.png | `#3d3d3d` | `#ffffff` | 10.86 | rest |
 | `select#id_form-0-status` | form-select.png | `#212121` | `#ffffff` | 16.10 | rest |
 | `select#id_form-1-status` | form-select.png | `#212121` | `#ffffff` | 16.10 | rest |
 | `select#id_form-2-status` | form-select.png | `#212121` | `#ffffff` | 16.10 | rest |
@@ -302,7 +287,7 @@ than the light one it replaces.
 | element | light image | light ratio | dark image | dark ratio | ceiling | verdict |
 |---|---|---|---|---|---|---|
 | `section#grp-changelist > div.grp-module.grp-changelist-results` | changelist-results.png | 1.09 | changelist-results-dark.png | 1.09 | 2.00 | ok |
-| `div#chapters-group > div.tabular.inline-related.grp-module > div.ui-sortable-placeholder.grp-module.grp-tbody` | ui-sortable-placeholder.png | 1.25 | ui-sortable-placeholder-dark.png | 2.23 | 2.00 | **TOO LOUD** |
+| `div#chapters-group > div.tabular.inline-related.grp-module > div.ui-sortable-placeholder.grp-module.grp-tbody` | ui-sortable-placeholder.png | 1.25 | ui-sortable-placeholder-dark.png | 1.26 | 2.00 | ok |
 | `tbody > tr.grp-row.grp-row-even > td.action-checkbox` | nav-grabber.gif | 1.54 | nav-grabber.gif | 14.16 | 2.31 | **TOO LOUD** |
 | `tbody > tr.grp-row.grp-row-odd > td.action-checkbox` | nav-grabber.gif | 1.69 | nav-grabber.gif | 15.13 | 2.54 | **TOO LOUD** |
 

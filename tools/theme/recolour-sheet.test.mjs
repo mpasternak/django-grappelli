@@ -125,6 +125,100 @@ for (const row of ROWS) {
   );
 }
 
+// ---- Step 0: a near-white pixel is ALREADY a light-on-dark glyph -------
+//
+// grappelli draws object-tools-add-link and object-tools-viewsite-link solid
+// white, because the object-tools chip they sit on is dark in BOTH themes.
+// Flipping white gives black, and step 2 can only drag black back up to the
+// grey that grazes the floor: 12.63:1 in, 3.03:1 out on a module header and
+// 1.12:1 on the hovered teal chip. Step 0 is what stops that round trip.
+
+console.log("\n--- step 0 (near-white pixels are left alone) ---");
+{
+  const { isLightOnDarkGlyph, recolourIconColour, PRESERVE_LIGHTNESS } = await import(
+    "./recolour-sheet.mjs"
+  );
+
+  const WHITE = hexToRgb("#ffffff");
+  const HOVERED_CHIP = hexToRgb("#277d9a");
+  const RESTING_CHIP = hexToRgb("#3d3d3d");
+
+  // The load-bearing assertion: steps 1+2 alone make white WORSE.
+  const withoutStep0 = ensureContrastFloor(flipLightness(WHITE), HEADER_BG, CONTRAST_FLOOR);
+  assert(
+    contrastRatio(withoutStep0, HEADER_BG) < contrastRatio(WHITE, HEADER_BG),
+    `steps 1+2 alone take white from ${contrastRatio(WHITE, HEADER_BG).toFixed(2)}:1 down to ` +
+      `${contrastRatio(withoutStep0, HEADER_BG).toFixed(2)}:1 on #333 (${rgbToHex(withoutStep0)}) - ` +
+      `the loss step 0 exists to prevent`
+  );
+  assert(
+    contrastRatio(withoutStep0, HOVERED_CHIP) < CONTRAST_FLOOR,
+    `and to ${contrastRatio(withoutStep0, HOVERED_CHIP).toFixed(2)}:1 on the hovered #277d9a chip, below the floor`
+  );
+
+  const out = recolourIconColour(WHITE, HEADER_BG, CONTRAST_FLOOR);
+  assert(rgbToHex(out) === "#ffffff", `white is passed through untouched (got ${rgbToHex(out)})`);
+  assert(
+    contrastRatio(out, RESTING_CHIP) >= CONTRAST_FLOOR &&
+      contrastRatio(out, HOVERED_CHIP) >= CONTRAST_FLOOR,
+    `preserved white clears 3:1 on both object-tools chips ` +
+      `(resting #3d3d3d ${contrastRatio(out, RESTING_CHIP).toFixed(2)}:1, ` +
+      `hovered #277d9a ${contrastRatio(out, HOVERED_CHIP).toFixed(2)}:1)`
+  );
+  assert(
+    PRESERVE_LIGHTNESS > 0.5 && PRESERVE_LIGHTNESS < 1,
+    `the threshold is a near-white one, not a "lighter than mid grey" one (got ${PRESERVE_LIGHTNESS})`
+  );
+
+  // Step 0 is a narrow exception, not a new default: every ordinary
+  // dark-on-light glyph colour must still go through the flip.
+  for (const row of ROWS) {
+    const rgb = hexToRgb(row.source);
+    assert(
+      !isLightOnDarkGlyph(rgb),
+      `${row.name} (${row.source}) is not near-white, so it still flips`
+    );
+    assert(
+      rgbToHex(recolourIconColour(rgb, HEADER_BG, CONTRAST_FLOOR)) !== row.source,
+      `${row.name}: the full transform still changes it`
+    );
+  }
+
+  // And the two icons the rendered sweep caught, read back out of the
+  // shipped dark sheet at their real spritesheet coordinates.
+  const OBJECT_TOOLS = [
+    { name: "object-tools-add-link", x: 0, y: 17933, w: 24, h: 24 },
+    { name: "object-tools-viewsite-link", x: 0, y: 18157, w: 24, h: 24 },
+  ];
+  const sheet = "grappelli/static/grappelli/images/spritesheet-dark-1694777276.png";
+  if (!fs.existsSync(sheet)) {
+    console.log(`skip: ${sheet} has not been generated yet`);
+  } else {
+    const png = PNG.sync.read(fs.readFileSync(sheet));
+    for (const s of OBJECT_TOOLS) {
+      let worst = Infinity;
+      let opaque = 0;
+      for (let y = s.y; y < s.y + s.h; y += 1) {
+        for (let x = s.x; x < s.x + s.w; x += 1) {
+          const i = (png.width * y + x) * 4;
+          if (png.data[i + 3] === 0) continue;
+          opaque += 1;
+          const ratio = contrastRatio(
+            { r: png.data[i], g: png.data[i + 1], b: png.data[i + 2] },
+            HOVERED_CHIP
+          );
+          if (ratio < worst) worst = ratio;
+        }
+      }
+      assert(opaque > 0, `${s.name}: found ${opaque} opaque pixel(s) in the dark sheet`);
+      assert(
+        worst >= CONTRAST_FLOOR,
+        `${s.name}: every pixel clears 3:1 on the hovered #277d9a chip (worst ${worst.toFixed(2)}:1)`
+      );
+    }
+  }
+}
+
 // Alpha handling: fully transparent input must be passed through untouched.
 {
   const { recolourPixel } = await import("./recolour-sheet.mjs");

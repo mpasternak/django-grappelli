@@ -165,6 +165,7 @@ const PAIRS = [
   ['--grp-font-color-inverted', '--grp-object-tools-add-gradient-from', 'text', 'the add-link chip, lightest stop'],
   ['--grp-font-color-inverted', '--grp-object-tools-background-color-hover', 'text', 'a hovered object-tools chip'],
   ['--grp-font-color-inverted', '--grp-dark-gradient-from', 'text', 'header / login-panel type, via grp-gradient-dark'],
+  ['--grp-font-color-inverted', '--grp-errornote-background-color', 'text', 'the errornote banner'],
   ['--grp-font-color-inverted', '--grp-item-background-color-hover', 'text', 'a hovered jQuery UI menu item'],
   ['--grp-font-color-inverted', '--grp-select2-result-selected-background-color', 'text', 'a selected select2 result'],
 
@@ -358,6 +359,7 @@ const NOT_A_FOREGROUND = new Map([
   ['--grp-messagelist-success-background-color', 'surface: a success message'],
   ['--grp-messagelist-warning-background-color', 'surface: a warning message'],
   ['--grp-messagelist-error-background-color', 'surface: an error message'],
+  ['--grp-errornote-background-color', 'surface: the errornote banner'],
   ['--grp-object-tools-gradient-from', 'surface: an object-tools chip, top stop'],
   ['--grp-object-tools-background-color', 'surface: the same, bottom stop'],
   ['--grp-object-tools-background-color-hover', 'surface: hovered'],
