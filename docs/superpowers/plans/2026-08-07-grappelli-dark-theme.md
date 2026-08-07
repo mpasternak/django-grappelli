@@ -23,6 +23,39 @@
 - **ASCII only in source files.** Upstream Grappelli uses plain ASCII everywhere in `grappelli/sass/` (its sole exception is one stray `´` in a prose comment). Section headers use the existing `/*  TITLE` + a line of `-` dashes style. Do not introduce box-drawing characters, em dashes, ellipses or smart quotes into `.scss`, `.js` or templates — a diff that looks foreign is a diff the maintainer distrusts. Markdown under `tools/theme/` and `docs/superpowers/` is exempt (never shipped).
 - **Commit style:** short imperative subject referencing the area, e.g. `tokens: split compound border shorthands`. No Claude attribution trailers on the work branch — this becomes an upstream PR.
 
+## Findings from Task 4 that change Tasks 5-9
+
+**1. Eleven more colour-function calls, on raw literals.** Task 2 hoisted the 18 calls that operated on
+`$grp-*` variables. These 11 operate on literals, so they compiled fine and were missed - and
+`check-invariant.mjs` cannot see them, because it only matches `<fn>(\s*$grp-`. Each hard-errors the
+moment its literal becomes a token. Hoist to Region A as part of the task that owns the file:
+
+| task | sites |
+|---|---|
+| 5 | `screen.scss:145,146` (`darken(#309bbf,4)`), `301,307,308,347,351,352` (`lighten`/`darken(#222,...)`) |
+| 7 | `_modules.scss:187` (`lighten(#cee9f2,5)`) |
+| 8 | `_select2-admin.scss:399` (`darken(#333,10)`), `438` (`darken(#309bbf,10)`) |
+
+`tools/theme/literal-inventory.md` gives the Region A expression for each of the 7 resulting tokens.
+
+**2. Task 9 now depends on Task 5.** `rtl.scss:41,42,54,61` hardcode `#343434` and `#090909`, which are
+the computed values of `lighten(#222,7)` and `darken(#222,10)` at `screen.scss:351,352`. Verified with
+sass. Task 5 must create those tokens first; Task 9 then maps the RTL literals onto them, preserving the
+"RTL introduces no new tokens" rule.
+
+**3. `#222` is a foreground colour in exactly two places** - `_jquery-ui.scss:31` and `:42` are
+`color: #222222`. Every other `#222` is a surface. They must diverge in dark mode. Task 8 owns this.
+
+**4. `check-invariant.mjs` must be extended** (whichever of Tasks 5/7/8 gets there first) to also match
+colour functions applied to raw literals outside Region A, or finding 1 recurs silently.
+
+**5. Region D of `_grp-default.scss` still holds literals duplicating roles Task 4 named** -
+`grp-gradient-dark` is `linear-gradient(#333,#222)`, `grp-form-field-box-shadow-focus` is `0 0 6px #ccc`.
+Whoever tokenises Region D must reuse the inventory's names, not mint parallel ones.
+
+**6. `rgba(51,51,51,.3)` at `_select2-admin.scss:284,291`** is decimal, so the hex scanner never saw it.
+The inventory names it `--grp-overlay-shadow-color`. Task 8 owns it.
+
 ## Conversion Procedure (used by Tasks 5–9)
 
 Every literal-to-token conversion task follows this exact procedure. It is written once here; each task names its files and its expected literal count.
