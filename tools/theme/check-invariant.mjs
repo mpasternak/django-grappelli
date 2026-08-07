@@ -46,15 +46,10 @@ const REGION_B_END = '/* === REGION B END === */';
 const REGION_C_END = '/* === REGION C END === */';
 
 // Pre-existing literal colour-function calls owed to a task that has not
-// run yet (Task 8: _select2-admin.scss - see literal-inventory.md's
-// "Derived tokens" table). Each entry is "file:line" as of the literal's
-// current, not-yet-hoisted position. Remove an entry the moment its task
-// hoists the call into Region A; do not add to this list for any file whose
-// literals task has already run.
-const LITERAL_FN_ALLOWLIST = new Set([
-  'grappelli/sass/partials/custom/_select2-admin.scss:399',
-  'grappelli/sass/partials/custom/_select2-admin.scss:438',
-]);
+// run yet. Empty: Task 8 hoisted the last two entries
+// (_select2-admin.scss:399 and :438) into _grp-default.scss Region A. Do
+// not add to this list for any file whose literals task has already run.
+const LITERAL_FN_ALLOWLIST = new Set([]);
 const seenAllowlisted = new Set();
 
 let bad = 0;
