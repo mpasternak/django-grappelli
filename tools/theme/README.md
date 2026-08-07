@@ -61,6 +61,15 @@ It does this by:
    compiled output, so a changed colour still changes the substituted bytes in
    every sheet that references it, and a `var()` with no declaration in *any*
    sheet is still left unresolved and still fails the byte comparison.
+
+   Pooling makes one new failure mode possible, so the gate checks for it
+   explicitly: **only the first sheet in `SHEETS` may declare `--grp-*`
+   tokens**. Without that check, re-adding `@include grp-emit-light-tokens`
+   to `rtl.scss` would resolve perfectly well and pass silently, while
+   re-declaring every light value in the sheet the browser loads *last* —
+   which is precisely what Task 3 exists to prevent. Task 3's `grep` is a
+   one-off; this is the standing check, and it was verified to fail (`FAIL …
+   declares 91 --grp-* token(s) in :root`) with that include restored.
 5. Comparing the result, byte-for-byte, against the checked-in baseline in
    `tools/theme/baseline/`.
 
@@ -163,17 +172,51 @@ later tasks turn into CSS custom properties that a `[data-theme="dark"]`
 selector or `prefers-color-scheme: dark` media query can override, with the
 computed shades following without re-invoking Sass.
 
-**Current status (Task 1 baseline):** at this point in the refactor,
-`_grp-default.scss` does not yet contain the `REGION A END` marker, and
-colour functions on `$grp-*` variables are still scattered across
-`screen.scss`, `_changelist.scss`, `_modules.scss`, `_typo.scss`, and
-`_grp-default.scss` itself. Running `check-invariant.mjs` today correctly
-reports the missing-marker error plus the pre-existing violations (19 at the
-time this tooling was built) and exits 1. That is expected: consolidating
-those calls into Region A is the job of the tasks that follow this one, and
-`check-invariant.mjs` is the tool they use to know when they've succeeded.
-It is not required to pass until the refactor that adds the marker and
-moves the calls has happened.
+Note the exact wording: **applied to a `$grp-*` variable**. Colour maths on
+plain literals — `grp-gradient-module-h4`'s `lighten(#e5e5e5, 2)` — is
+outside this check by design. It cannot error (a literal is a real colour at
+any point in the file) and it is not themable either way, so it belongs to
+whichever task tokenises that gradient family, not to this gate.
+
+**Current status:** clean. Task 2 added the marker and moved every offending
+call into Region A; the checker exits 0. The 19 violations it reported at
+Task 1 time (18 real ones plus the missing-marker error) are gone.
+
+#### Region B/C sync checks
+
+`check-invariant.mjs` also asserts that the skin's token vocabulary is
+declared consistently. The names are written twice — once in the Region B
+map, once in the Region C re-point block, well over a hundred lines apart —
+and only one drift direction is self-announcing:
+
+- A Region C entry with **no map entry** leaves an unresolvable `var()`, so
+  `css-equiv.mjs` already exits 1 on it.
+- A map entry whose variable is **never re-pointed** in Region C is
+  **silent**. The variable keeps its literal, downstream emits `#444` instead
+  of `var(--grp-font-color)`, the byte comparison passes because the baseline
+  says `#444` too — and that colour simply never changes in dark mode.
+  Nothing else in the toolchain notices.
+
+So the checker verifies, using the `/* === REGION A|B|C END === */` markers to
+delimit the regions:
+
+1. the Region B map keys and the Region C re-pointed tokens are the same set;
+2. every Region C line is exactly `$grp-x: var(--grp-x);`, with the variable
+   name matching the token name (and likewise for `"--grp-x": $grp-x` in the
+   map), with no duplicates;
+3. every `$grp-*` declared in Region A whose value looks like a colour — a
+   hex literal, a colour-function call, or a bare CSS colour keyword — has a
+   matching entry in the map.
+
+Check 3 is deliberately generous about what "looks like a colour" means: a
+false positive costs one explicit decision, a false negative costs a colour
+that silently never themes. All four drift shapes were verified to fail (a
+deleted Region C line, a deleted map entry, a Region C line pointed at the
+wrong token, and a new Region A colour with no token) before this was relied
+on.
+
+Tasks 5–13 all add tokens to this file, so run the checker after every such
+change, not only at the end.
 
 ### Self-test: `css-equiv.test.mjs`
 

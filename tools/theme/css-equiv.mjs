@@ -138,6 +138,22 @@ for (const { built } of compiled) {
 }
 
 let failed = false;
+
+// Only the FIRST sheet may emit the token block. Pooling tokens across sheets
+// is what lets rtl.css reference them, but it also means a stray
+// `@include grp-emit-light-tokens` in rtl.scss would resolve fine and pass
+// silently — re-declaring every light token in the sheet the browser loads
+// LAST, which is exactly what Task 3 exists to prevent. Task 3's grep is a
+// one-off; this is the standing check.
+compiled.slice(1).forEach(({ src, built }) => {
+  const own = lightTokens(built);
+  if (own.size === 0) return;
+  failed = true;
+  console.log(`FAIL ${src}: declares ${own.size} --grp-* token(s) in :root; ` +
+    `only ${SHEETS[0][0]} may emit the token block (this sheet loads after it ` +
+    `and would re-declare every light value, defeating the dark theme)`);
+  console.log(`  first: ${[...own.keys()].slice(0, 3).join(', ')}`);
+});
 for (const { src, baselinePath, built } of compiled) {
   const resolved = resolve(built, tokens).trim();
   const baseline = readFileSync(baselinePath, 'utf8').trim();
