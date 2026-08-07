@@ -17,6 +17,9 @@ import {
   flipLightness,
   ensureContrastFloor,
   contrastRatio,
+  compositeOver,
+  fitCompositedContrast,
+  recolourTexturePixel,
   DEFAULT_BG,
   CONTRAST_FLOOR,
 } from "./recolour-sheet.mjs";
@@ -187,6 +190,89 @@ console.log("\n--- whole-sheet check (generated dark spritesheet) ---");
         `${file}: every one of ${checked} non-transparent pixels clears 3:1 on #333 (worst ratio ${worst.toFixed(3)}:1)`
       );
     }
+  }
+}
+
+
+// ---- the TEXTURE transform (a separate entry point, a separate criterion) --
+//
+// The icon transform's 3:1 floor is the wrong criterion for a semi-transparent
+// texture: changelist-results.png is one white colour at 60% alpha, and
+// judging that pixel as if it were an opaque glyph over-corrects it to roughly
+// twice the light theme's visibility. The texture path instead fits the
+// COMPOSITED pixel to light-theme parity. These assertions pin both halves:
+// that the icon path still over-corrects (so the split is necessary), and that
+// the texture path lands on parity.
+
+console.log("\n--- texture mode (composited light-theme parity) ---");
+
+const TEXTURE_SRC = { r: 255, g: 255, b: 255 };   // changelist-results.png
+const TEXTURE_ALPHA = 153;                        // 60%
+const LIGHT_BG = hexToRgb("#eeeeee");
+const DARK_MODULE = hexToRgb("#2b2b2b");
+
+const lightComposite = compositeOver(TEXTURE_SRC, TEXTURE_ALPHA, LIGHT_BG);
+const lightRatio = contrastRatio(lightComposite, LIGHT_BG);
+assert(
+  approx(lightRatio, 1.092, 0.005),
+  `the light original composites to ${rgbToHex(lightComposite)} = ${lightRatio.toFixed(3)}:1 over #eee - the parity target`
+);
+
+// What the ICON transform would do to the same pixel.
+const asIcon = ensureContrastFloor(flipLightness(TEXTURE_SRC), DEFAULT_BG, CONTRAST_FLOOR);
+const asIconRatio = contrastRatio(compositeOver(asIcon, TEXTURE_ALPHA, DARK_MODULE), DARK_MODULE);
+assert(
+  asIconRatio > 1.9 * lightRatio,
+  `the icon transform over-corrects it to ${asIconRatio.toFixed(3)}:1 over #2b2b2b, ` +
+    `${(asIconRatio / lightRatio).toFixed(2)}x the light original - which is why the texture path exists`
+);
+
+// What the TEXTURE transform does.
+const asTexture = recolourTexturePixel(
+  TEXTURE_SRC.r, TEXTURE_SRC.g, TEXTURE_SRC.b, TEXTURE_ALPHA,
+  { bg: DARK_MODULE, target: 1.092 }
+);
+const asTextureRatio = contrastRatio(
+  compositeOver(asTexture, TEXTURE_ALPHA, DARK_MODULE), DARK_MODULE
+);
+assert(
+  approx(asTextureRatio, lightRatio, 0.02),
+  `the texture transform lands at ${asTextureRatio.toFixed(3)}:1 over #2b2b2b, parity with the light original's ${lightRatio.toFixed(3)}:1`
+);
+assert(
+  asTexture.a === TEXTURE_ALPHA,
+  "the texture transform preserves alpha"
+);
+assert(
+  recolourTexturePixel(1, 2, 3, 0, { bg: DARK_MODULE }).r === 1,
+  "a fully transparent pixel is left untouched by the texture transform"
+);
+
+// The shipped asset itself.
+{
+  const file = "grappelli/static/grappelli/images/backgrounds/changelist-results-dark.png";
+  if (!fs.existsSync(file)) {
+    assert(false, `${file}: missing`);
+  } else {
+    const png = PNG.sync.read(fs.readFileSync(file));
+    const { data } = png;
+    let worst = 0;
+    let checked = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const a = data[i + 3];
+      if (a === 0) continue;
+      const ratio = contrastRatio(
+        compositeOver({ r: data[i], g: data[i + 1], b: data[i + 2] }, a, DARK_MODULE),
+        DARK_MODULE
+      );
+      if (ratio > worst) worst = ratio;
+      checked += 1;
+    }
+    assert(checked > 0, `${file}: has at least one non-transparent pixel (found ${checked})`);
+    assert(
+      worst <= lightRatio + 0.05,
+      `${file}: its loudest composited pixel is ${worst.toFixed(3)}:1 over #2b2b2b, no louder than the light original's ${lightRatio.toFixed(3)}:1`
+    );
   }
 }
 
