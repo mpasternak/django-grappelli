@@ -19,6 +19,7 @@
 - **THE GATE:** After every task from Task 2 onward, `node tools/theme/css-equiv.mjs` must exit 0. It proves the light theme is byte-identical to the pre-refactor baseline after resolving `var()` back to declared values. A task is not done until the gate passes.
 - **Contrast is WCAG 2.x relative luminance**, never Rec.601 luma. Linearise each sRGB channel with `c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)**2.4`, weight `0.2126 R + 0.7152 G + 0.0722 B`, ratio `(Ll + 0.05) / (Ld + 0.05)`. Floors: 4.5:1 text, 3:1 non-text.
 - **Token naming:** `--grp-<role>`, matching the existing `$grp-<role>` variable name where one exists. Name by role, never by derivation amount — `--grp-predelete-border-top`, never `--grp-predelete-lighten-4`.
+- **Never switch branches in the work worktree.** `tools/theme/`, `demo/`, `docs/superpowers/` are tracked on `spec/issue-1018-dark-theme` but must stay present on disk while you work on `issue/1018-dark-theme`. Switching branches deletes them, taking the gate with them. A second worktree at `~/Programowanie/django-grappelli-issue-1018-spec` has `spec/issue-1018-dark-theme` checked out — commit tooling THERE by copying files across, never by switching branches here.
 - **Commit style:** short imperative subject referencing the area, e.g. `tokens: split compound border shorthands`. No Claude attribution trailers on the work branch — this becomes an upstream PR.
 
 ## Conversion Procedure (used by Tasks 5–9)
@@ -205,13 +206,11 @@ Document: what each script proves, why the baseline is trustworthy (byte-reprodu
 - [ ] **Step 7: Commit to the spec branch, not the work branch**
 
 ```bash
-git stash push -- tools/theme
-git switch spec/issue-1018-dark-theme
-git stash pop
-git add -f tools/theme
-git commit -m "tools: css equivalence gate and colour-function invariant checker"
-git switch issue/1018-dark-theme
-git status --porcelain   # must be empty
+# Commit tooling from the SPEC WORKTREE — never switch branches here.
+SPEC=~/Programowanie/django-grappelli-issue-1018-spec
+mkdir -p $SPEC/tools/theme && cp -R tools/theme/. $SPEC/tools/theme/
+git -C $SPEC add -f tools/theme && git -C $SPEC commit -m "tools: <what changed>"
+git status --porcelain   # must be empty on the work branch
 ```
 
 ---
@@ -433,10 +432,11 @@ Write `tools/theme/literal-inventory.md` with one section per file, in the order
 - [ ] **Step 4: Commit the inventory to the spec branch**
 
 ```bash
-git stash push -- tools/theme
-git switch spec/issue-1018-dark-theme
-git stash pop && git add -f tools/theme && git commit -m "tools: literal inventory"
-git switch issue/1018-dark-theme && git status --porcelain   # empty
+# Commit tooling from the SPEC WORKTREE — never switch branches here.
+SPEC=~/Programowanie/django-grappelli-issue-1018-spec
+mkdir -p $SPEC/tools/theme && cp -R tools/theme/. $SPEC/tools/theme/
+git -C $SPEC add -f tools/theme && git -C $SPEC commit -m "tools: <what changed>"
+git status --porcelain   # must be empty on the work branch
 ```
 
 ---
