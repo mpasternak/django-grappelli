@@ -115,11 +115,31 @@ function resolve(css, tokens) {
   return out;
 }
 
-let failed = false;
-for (const [src, baselinePath] of SHEETS) {
+// Compile every sheet first, then resolve against the UNION of the tokens
+// declared by all of them, merged in SHEETS order. That order is the browser's
+// order: grappelli/templates/admin/base.html loads screen.css unconditionally
+// and rtl.css only after it, for bidi languages. rtl.css therefore declares no
+// :root token block of its own — deliberately, so it cannot re-declare every
+// light token (Task 3) — and its var(--grp-*) references resolve against
+// screen.css's :root at runtime. Resolving each sheet in isolation would leave
+// those references unsubstituted and report a failure for CSS that is correct.
+//
+// This costs the gate no detection power: the token VALUES still come from
+// compiled output, so a changed colour still changes the substituted bytes in
+// every sheet that references it, and a var() with no declaration anywhere is
+// still left unresolved and still fails the byte comparison.
+const compiled = SHEETS.map(([src, baselinePath]) => {
   if (!existsSync(baselinePath)) { console.error(`missing baseline ${baselinePath}`); process.exit(2); }
-  const built = compile(src);
-  const resolved = resolve(built, lightTokens(built)).trim();
+  return { src, baselinePath, built: compile(src) };
+});
+const tokens = new Map();
+for (const { built } of compiled) {
+  for (const [name, value] of lightTokens(built)) tokens.set(name, value);
+}
+
+let failed = false;
+for (const { src, baselinePath, built } of compiled) {
+  const resolved = resolve(built, tokens).trim();
   const baseline = readFileSync(baselinePath, 'utf8').trim();
   if (resolved === baseline) { console.log(`OK  ${src}`); continue; }
   failed = true;

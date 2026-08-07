@@ -47,6 +47,20 @@ It does this by:
 4. Substituting every remaining `var(--grp-*)` reference with the light value
    collected in step 2, repeating to a fixpoint (a token's value may itself
    reference another token).
+
+   Tokens are pooled across **both** sheets, merged in `SHEETS` order, rather
+   than resolved per sheet. That order is the browser's:
+   `grappelli/templates/admin/base.html` loads `screen.css` unconditionally
+   and `rtl.css` only afterwards, for bidi languages. `rtl.scss` imports the
+   same skin partial but deliberately does **not** emit a `:root` token block
+   of its own (Task 2 puts emission behind `@mixin grp-emit-light-tokens`, and
+   only `screen.scss` includes it — see Task 3), so every `var(--grp-*)` in
+   `rtl.css` resolves against `screen.css`'s `:root` at runtime. Resolving
+   `rtl.css` in isolation would leave those references unsubstituted and fail
+   correct CSS. This costs no detection power: token values still come from
+   compiled output, so a changed colour still changes the substituted bytes in
+   every sheet that references it, and a `var()` with no declaration in *any*
+   sheet is still left unresolved and still fails the byte comparison.
 5. Comparing the result, byte-for-byte, against the checked-in baseline in
    `tools/theme/baseline/`.
 
