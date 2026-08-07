@@ -574,6 +574,34 @@ git status --porcelain   # must be empty on the work branch
 
 ---
 
+### Task 9b: Tokenise the Region D mixin literals
+
+Discovered after Task 9. The spec (SS1) required the gradient/shadow mixins to take tokenised stops, but
+no task rozpisal it: Task 2 covered variables, compounds and colour-function hoists, and Task 4's scanner
+deliberately skipped `_grp-default.scss` entirely. The gate cannot see this - the mixins compile correctly,
+just permanently light.
+
+**Impact if skipped:** module h2/h3 headers, collapse handlers and button gradients stay light grey in dark
+mode. That is parsch's review complaint #2 verbatim.
+
+**Files:** `grappelli/sass/partials/skins/_grp-default.scss` (Region D only)
+
+**Scope:** 31 literals across 14 mixins -
+`grp-gradient-module-h2`, `-h3`, `-h4`, `grp-gradient-module-h2-collapse-handler` and `-hover`,
+`grp-gradient-module-h3-collapse-handler` and `-hover`, `grp-form-field-box-shadow`, `-focus`,
+`grp-form-button-style`, `-delete-style`, `-cancel-style`, `-reset-style`, `grp-gradient-dark`.
+
+- [ ] **Step 1** For each literal, reuse an existing token where the role matches - grep the 182 token
+  names first. `#fff`, `#444`, `#eee`, `#ccc`, `#333`, `#222` almost certainly already have tokens.
+- [ ] **Step 2** The gradient-stop pairs (`#e5e5e5`/`#dbdbdb`, `#bcdfeb`/`#a1d4e5`, `#cee9f2`/`#e1f0f5`)
+  need new role-named stop tokens: `--grp-module-h2-gradient-from` / `-to` and siblings, per spec SS1.
+- [ ] **Step 3** Region D runs after Region C, so THE INVARIANT still binds: no colour function on a
+  `$grp-*` variable. `grp-gradient-module-h4` currently calls `lighten()` on literals - either hoist its
+  two values into Region A or leave it and keep the documented exemption. Decide and record which.
+- [ ] **Step 4** Gate must stay exit 0 and the token count must rise by exactly the number of genuinely
+  new stop tokens.
+- [ ] **Step 5** Commit: `tokens: tokenise the gradient and shadow mixin stops`
+
 ### Task 10: Route the spritesheet URL through a token
 
 **Files:**
