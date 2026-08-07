@@ -20,6 +20,8 @@ import {
   compositeOver,
   fitCompositedContrast,
   recolourTexturePixel,
+  recolourIconColour,
+  recolourPlatePixel,
   DEFAULT_BG,
   CONTRAST_FLOOR,
 } from "./recolour-sheet.mjs";
@@ -366,6 +368,110 @@ assert(
     assert(
       worst <= lightRatio + 0.05,
       `${file}: its loudest composited pixel is ${worst.toFixed(3)}:1 over #2b2b2b, no louder than the light original's ${lightRatio.toFixed(3)}:1`
+    );
+  }
+}
+
+
+// ---- the PLATE transform (a third entry point, a third criterion) --------
+//
+// form-select.png is an opaque WHITE plate with a chevron knocked out of it,
+// painted at the trailing edge of every <select>. Against the white field it
+// sits on it is invisible; only the chevron is ever seen. The icon transform
+// gets this exactly wrong - its step 0 reads a white pixel as a deliberate
+// light-on-dark glyph and passes it straight through, so on a dark field the
+// plate survives at full white. These assertions pin the failure mode as well
+// as the fix, so nobody can "simplify" this asset back onto the icon path.
+
+console.log("\n--- plate mode (per-pixel light-theme contrast parity) ---");
+
+const PLATE_LIGHT_FIELD = hexToRgb("#fdfdfd"); // $grp-form-field-background-color
+const PLATE_DARK_FIELD = hexToRgb("#212121");  // $grp-dark-ramp-sunken
+const PLATE_WHITE = { r: 255, g: 255, b: 255 };
+const PLATE_CHEVRON = hexToRgb("#797979");
+
+// The failure mode: the icon transform leaves the plate at full white.
+const plateAsIcon = recolourIconColour(PLATE_WHITE);
+assert(
+  rgbToHex(plateAsIcon) === "#ffffff" &&
+    contrastRatio(plateAsIcon, PLATE_DARK_FIELD) > 15,
+  `the icon transform leaves the white plate at ${rgbToHex(plateAsIcon)} = ` +
+    `${contrastRatio(plateAsIcon, PLATE_DARK_FIELD).toFixed(2)}:1 on the dark field - ` +
+    "a bright square on every select, which is why the plate path exists"
+);
+
+// The fix: each pixel reproduces the contrast it had against the LIGHT field.
+for (const [label, src] of [["plate", PLATE_WHITE], ["chevron", PLATE_CHEVRON]]) {
+  const lightRatioHere = contrastRatio(src, PLATE_LIGHT_FIELD);
+  const out = recolourPlatePixel(src.r, src.g, src.b, 255, {
+    lightBg: PLATE_LIGHT_FIELD,
+    darkBg: PLATE_DARK_FIELD,
+  });
+  const darkRatioHere = contrastRatio(out, PLATE_DARK_FIELD);
+  assert(
+    approx(darkRatioHere, lightRatioHere, 0.05),
+    `the ${label} reads ${darkRatioHere.toFixed(2)}:1 on the dark field, parity with ` +
+      `its ${lightRatioHere.toFixed(2)}:1 on the light one (${rgbToHex(src)} -> ${rgbToHex(out)})`
+  );
+}
+
+assert(
+  recolourPlatePixel(1, 2, 3, 0, { darkBg: PLATE_DARK_FIELD }).r === 1,
+  "a fully transparent pixel is left untouched by the plate transform"
+);
+
+// The shipped asset itself: every pixel within a hair of its light ratio,
+// measured against the real light and dark fields.
+{
+  const light = "grappelli/static/grappelli/images/icons/form-select.png";
+  const dark = "grappelli/static/grappelli/images/icons/form-select-dark.png";
+  if (!fs.existsSync(light) || !fs.existsSync(dark)) {
+    assert(false, `${dark}: missing (or its light original)`);
+  } else {
+    const lp = PNG.sync.read(fs.readFileSync(light));
+    const dp = PNG.sync.read(fs.readFileSync(dark));
+    assert(
+      lp.width === dp.width && lp.height === dp.height,
+      `${dark}: same geometry as the light original (${dp.width}x${dp.height})`
+    );
+
+    let worstErr = 0;
+    let brightest = 0;
+    let checked = 0;
+    for (let i = 0; i < lp.data.length; i += 4) {
+      const a = lp.data[i + 3];
+      if (a === 0) continue;
+      const lightHere = contrastRatio(
+        compositeOver(
+          { r: lp.data[i], g: lp.data[i + 1], b: lp.data[i + 2] },
+          a,
+          PLATE_LIGHT_FIELD
+        ),
+        PLATE_LIGHT_FIELD
+      );
+      const darkHere = contrastRatio(
+        compositeOver(
+          { r: dp.data[i], g: dp.data[i + 1], b: dp.data[i + 2] },
+          dp.data[i + 3],
+          PLATE_DARK_FIELD
+        ),
+        PLATE_DARK_FIELD
+      );
+      worstErr = Math.max(worstErr, Math.abs(darkHere - lightHere));
+      brightest = Math.max(brightest, darkHere);
+      checked += 1;
+    }
+
+    assert(checked > 0, `${dark}: has at least one non-transparent pixel (found ${checked})`);
+    assert(
+      worstErr <= 0.05,
+      `${dark}: all ${checked} non-transparent pixels are within ${worstErr.toFixed(3)}:1 of ` +
+        "the contrast their light counterparts have against the light field"
+    );
+    assert(
+      brightest < 6,
+      `${dark}: its loudest pixel is ${brightest.toFixed(2)}:1 on the dark field - ` +
+        "the chevron, not a plate (the un-recoloured original would read 16:1 here)"
     );
   }
 }

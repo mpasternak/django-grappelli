@@ -338,3 +338,14 @@ Pinned playwright and Chromium (recorded in `screenshots/manifest.json`), fixed
 zeroes every animation and transition, the clock frozen, the timezone and
 locale pinned, and the CSRF field masked. Then zero tolerance: any nonzero diff
 gets human review, and the tolerance does not get loosened to make a run pass.
+
+### Baseline refresh 3
+
+`#grp-user-tools .theme-toggle` gained flex centring, so the three icon glyphs
+sit centred in the button - they were 5.5px high and 4.8px left of centre.
+The rule also drops `vertical-align: middle`, which flex centring supersedes.
+
+The toggle rule is new in this branch and light-affecting by construction, so
+the byte comparison legitimately moves with it. Verified before refreshing:
+resolved output and baseline both contain 1094 rules, exactly one differs, and
+it is this rule. `rtl.css` unchanged.

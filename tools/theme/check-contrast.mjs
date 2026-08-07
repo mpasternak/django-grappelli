@@ -194,7 +194,11 @@ const PAIRS = [
   ['--grp-dark-font-color-quiet', '--grp-dark-background-color', 'text', 'the same, against the gradient bottom'],
   ['--grp-dark-link-color', '--grp-dark-gradient-from', 'text', 'a link on the changelist actions bar'],
   ['--grp-dark-link-color', '--grp-dark-background-color', 'text', 'the same, against the gradient bottom'],
-  ['--grp-dark-link-color', '--grp-dark-background-color-hover', 'text', 'the same, hovered'],
+  // NOT --grp-dark-link-color: _changelist.scss switches the label to
+  // --grp-font-color-inverted in the same :hover rule that switches the fill,
+  // so the link colour is never painted on the hover fill. Verified against
+  // the rendered chip, which computes rgb(255,255,255) on rgb(85,85,85).
+  ['--grp-font-color-inverted', '--grp-dark-background-color-hover', 'text', 'the same, hovered'],
 
   /* --- widgets -------------------------------------------------------- */
   ['--grp-ui-widget-font-color', '--grp-ui-widget-header-background-color', 'text', 'a datepicker month/year label'],
@@ -435,6 +439,7 @@ const NOT_A_FOREGROUND = new Map([
   ['--grp-spritesheet', 'a URL. Icon contrast is asserted per pixel by tools/theme/recolour-sheet.test.mjs (3:1 against #333, the lightest surface an icon may sit on)'],
   ['--grp-bg-changelist-results', 'a URL. A 60%-alpha texture; measured as a composite in the task-13 report, not as a token'],
   ['--grp-bg-sortable-placeholder', 'a URL, same treatment'],
+  ['--grp-bg-form-select', 'a URL. The <select> chevron plate; its dark variant is fitted per pixel to the LIGHT asset\'s own contrast against the field, and recolour-sheet.test.mjs asserts that parity'],
 
   // Declared, never consumed.
   ['--grp-form-button-font-color', 'no rule reads this token (only its -hover sibling is consumed); kept because removing it would narrow the !default override surface'],
