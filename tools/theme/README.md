@@ -21,19 +21,57 @@ It does this by:
    the shipped, committed CSS).
 2. Collecting every `--grp-*` custom property declared in `:root { … }` —
    these are, by construction, the light-theme values.
-3. Deleting the `:root` block, any `html[data-theme="dark"]` block, and any
-   `@media (prefers-color-scheme: dark)` block from the compiled CSS (these
-   only exist once later tasks introduce a dark variant; at this point in the
-   refactor they match nothing, which is fine — the stripping is a no-op
-   until then).
+3. Deleting the `:root` block, then deleting exactly two sanctioned
+   dark-theme shapes from the compiled CSS:
+   - a top-level `html[data-theme="dark"]{...}` rule (Dart Sass compressed
+     output normalises this to `html[data-theme=dark]{...}`, unquoted — both
+     forms are matched), anywhere in the sheet;
+   - a `@media (prefers-color-scheme: dark) { ... }` wrapper, but **only**
+     when its entire content is exactly one
+     `html[data-theme="auto"]{...}` rule — nothing more, nothing less.
+
+   At Task 1 time neither shape exists yet, so this stripping is a no-op;
+   later tasks (starting around Task 13) introduce both. **Anything else
+   that still looks like an `html[data-theme...]` selector after this
+   stripping is a hard error** (see "Fail loud on unrecognised
+   `html[data-theme...]` shapes" below) — it is never silently deleted and
+   never silently left in the comparison.
 4. Substituting every remaining `var(--grp-*)` reference with the light value
    collected in step 2, repeating to a fixpoint (a token's value may itself
    reference another token).
 5. Comparing the result, byte-for-byte, against the checked-in baseline in
    `tools/theme/baseline/`.
 
-If the two differ, it prints a unified-diff-style excerpt around the first
-byte offset that differs and exits 1. If both sheets match, it exits 0.
+**Output contract.** Per the task interface ("exit 1 plus a unified diff on
+stdout"): the per-sheet `OK`/`FAIL` lines and, on failure, the diff-style
+excerpt around the first differing byte offset, are all printed to
+**stdout**, and the process exits 1. This is the *only* documented contract
+for "the light theme changed" — code and docs are kept in agreement here
+deliberately, after an earlier version of this file sent that output to
+stderr while the interface said stdout (fix round 1, see `task-1-report.md`).
+Setup/tooling problems that are a different kind of failure altogether — a
+missing baseline file, or an `html[data-theme...]` shape the gate does not
+recognise (see below) — go to **stderr** and exit **2**, a distinct code
+from the normal "regression detected" exit 1, precisely so a caller (or a
+human) can tell "the light theme actually changed" apart from "the gate
+itself needs updating before it can tell you anything trustworthy."
+
+**Fail loud on unrecognised `html[data-theme...]` shapes.** The dark-block
+stripping in step 3 is deliberately narrow: it recognises exactly the two
+shapes above and nothing else. If the compiled CSS contains any other
+`html[data-theme...]` construct — a bare presence selector
+(`html[data-theme] .foo{...}`, which Django's theme switch means matches
+*every* theme including light, since it always stamps `data-theme` onto
+`<html>`), an unexpected value (`html[data-theme=light]`), an `auto` rule
+outside the dark media query, extra rules crammed into the media query,
+etc. — `css-equiv.mjs` refuses to guess. It prints every offending selector
+to stderr and exits 2. This is intentional: a looser regex here previously
+matched (and silently deleted) `html[data-theme] .grp-module{...}` just
+because it *started with* `html[data-theme`, which let a rule that applies
+under every theme slip past the gate as an undetected `OK`. Do not widen the
+matching regexes to make an unrecognised shape disappear quietly — extend
+`stripDarkBlocks()` in `css-equiv.mjs` to explicitly understand the new
+shape instead, once it's clear what shape a later task actually needs.
 
 **Why the baseline is trustworthy.** The baseline files
 (`tools/theme/baseline/screen.css`, `tools/theme/baseline/rtl.css`) are exact
@@ -111,24 +149,64 @@ those calls into Region A is the job of the tasks that follow this one, and
 It is not required to pass until the refactor that adds the marker and
 moves the calls has happened.
 
+### Self-test: `css-equiv.test.mjs`
+
+`css-equiv.mjs` is itself gate-critical tooling, so it has its own
+regression test, `tools/theme/css-equiv.test.mjs`. It shells out to the real
+`node tools/theme/css-equiv.mjs`, which shells out to the real `sass`
+binary — nothing about sass or the gate is stubbed. It covers:
+
+1. Clean tree → exit 0.
+2. A one-character colour change (`$grp-font-color: #444` → `#445`) → exit 1
+   (positive control — proves the gate can fail at all).
+3. A realistic Task-13-shaped dark block — a top-level
+   `html[data-theme="dark"]{...}` rule plus a
+   `@media (prefers-color-scheme: dark) { html[data-theme="auto"] {...} }`
+   wrapper, both populated from one shared mixin, appended to real SCSS and
+   compiled for real → exit 0 (dark-only CSS must not affect the light
+   comparison; this is the regression test for the "empty media-query shell"
+   bug fixed in round 1).
+4. The exact stray-selector case that previously slipped through silently —
+   `html[data-theme] .grp-module{background-color:#ff0000}` appended to
+   `screen.scss` → exit non-zero (specifically exit 2, a loud hard error,
+   not a silent `OK`).
+5. A different unrecognised `html[data-theme=...]` value
+   (`html[data-theme="light"]`) → also a loud hard error with a clear
+   message, proving the check generalises beyond the one case that was
+   demonstrated.
+
+Every case mutates a real file on disk for the duration of one gate run and
+restores it in a `finally` block; the script's last check re-runs
+`git status --porcelain` and fails loudly if anything was left dirty. Run it
+whenever `css-equiv.mjs` itself changes:
+
+```bash
+node tools/theme/css-equiv.test.mjs
+```
+
 ## Where this lives
 
 `tools/theme/` is deliberately excluded from the `issue/1018-dark-theme`
 work branch (via `.git/info/exclude`) so it never appears in the diff that
 becomes the upstream pull request — it is internal verification scaffolding,
 not a deliverable for django-grappelli's users. It is committed instead on
-the separate `spec/issue-1018-dark-theme` branch. Anyone continuing this
-work should check out that branch (or use `git show
-spec/issue-1018-dark-theme:tools/theme/...`) to get the gate, run it from a
-worktree of the work branch, and never merge `tools/theme` itself into
-`issue/1018-dark-theme`.
+the separate `spec/issue-1018-dark-theme` branch, from a **second,
+dedicated worktree** for that branch (see the plan doc, "forbid branch
+switching in the work worktree"). **Never `git switch`/`git checkout` the
+spec branch from inside the `issue/1018-dark-theme` work worktree**: once
+`tools/theme` is committed on the spec branch, switching that same worktree
+back to `issue/1018-dark-theme` deletes `tools/theme` from disk again (git
+removes files that are tracked on the branch you're leaving but absent from
+the branch you're entering) — which is exactly how the gate went missing
+after it was first built. Use the second worktree for every commit that
+touches `tools/theme`; copy files across with `cp -R`, never with a branch
+switch, in the worktree where you're actually running the gate.
 
 ## Usage
 
 ```bash
 # From the repo root, on the issue/1018-dark-theme branch, with tools/theme
-# present (e.g. copied over from spec/issue-1018-dark-theme, or working in a
-# tree that has both checked out):
+# present (e.g. copied over from the spec/issue-1018-dark-theme worktree):
 node tools/theme/css-equiv.mjs        # exit 0 = light theme unchanged
 node tools/theme/check-invariant.mjs  # exit 0 = colour-function invariant holds
 ```
