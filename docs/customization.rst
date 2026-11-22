@@ -426,7 +426,7 @@ Using TinyMCE
             '/static/path/to/your/tinymce_setup.js',
         ]
 
-Using TinyMCE with inlines is a bit more tricky because of the hidden extra inline. You need to write a custom template and use the inline callbacks to
+Using TinyMCE with inlines is a bit more tricky because of the hidden extra inline. You need to use the inline callbacks (see the event ``grp:inline-options`` in :ref:`Content Security Policy <javascriptscsp>`) to
 
 * ``onInit``: remove TinyMCE instances from the empty form.
 * ``onAfterAdded``: initialize TinyMCE instance(s) from the form.

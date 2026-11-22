@@ -1,17 +1,8 @@
 {% extends "admin/base_site.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block javascripts %}
     {{ block.super }}
-    <script type="text/javascript">
-        (function($) {
-            $(document).ready(function(){
-                $('.rte .module').each(function(){
-                    var childWidth = $('.rte .module').children("table").outerWidth();
-                    $('.rte .module').css("width", childWidth);
-                });
-            });
-        })(grp.jQuery);
-    </script>
+    <script type="text/javascript" id="grp-admin-doc-constants" src="{% static "grappelli/js/grp_admin_doc.js" %}" data-fit-tables="true"></script>
 {% endblock %}
 {% block bodyclass %}grp-docutils{% endblock %}
 {% block content-class %}{% endblock %}

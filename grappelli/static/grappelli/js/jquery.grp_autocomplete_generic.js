@@ -67,8 +67,7 @@
     var remove_link = function(id) {
         var removelink = $('<a class="grp-related-remove"></a>');
         removelink.attr('id', 'remove_'+id);
-        removelink.attr('href', 'javascript://');
-        removelink.attr('onClick', 'return removeRelatedObject(this);');
+        removelink.attr('href', '#');
         removelink.hover(function() {
             $(this).parent().toggleClass("grp-autocomplete-preremove");
         });
@@ -79,7 +78,6 @@
         var lookuplink = $('<a class="related-lookup"></a>');
         lookuplink.attr('id', 'lookup_'+id);
         lookuplink.attr('href', window.ADMIN_URL + MODEL_URL_ARRAY[val].app + "/" + MODEL_URL_ARRAY[val].model + '/?');
-        lookuplink.attr('onClick', 'return showRelatedObjectLookupPopup(this);');
         return lookuplink;
     };
 

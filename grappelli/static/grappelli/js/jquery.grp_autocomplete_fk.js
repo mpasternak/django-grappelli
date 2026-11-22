@@ -61,8 +61,7 @@
     var remove_link = function(id) {
         var removelink = $('<a class="grp-related-remove"></a>');
         removelink.attr('id', 'remove_'+id);
-        removelink.attr('href', 'javascript://');
-        removelink.attr('onClick', 'return removeRelatedObject(this);');
+        removelink.attr('href', '#');
         removelink.hover(function() {
             $(this).parent().toggleClass("grp-autocomplete-preremove");
         });

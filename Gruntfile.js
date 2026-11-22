@@ -22,6 +22,7 @@ module.exports = function (grunt) {
       beforeconcat: [
         "grappelli/static/grappelli/js/grappelli.js",
         "grappelli/static/grappelli/js/jquery*.js",
+        "grappelli/static/grappelli/js/grp_*.js",
       ],
       afterconcat: ["grappelli/static/grappelli/js/grappelli.min.js"],
     },
@@ -74,6 +75,7 @@ module.exports = function (grunt) {
         files: [
           "grappelli/static/grappelli/js/grappelli.js",
           "grappelli/static/grappelli/js/jquery*.js",
+          "grappelli/static/grappelli/js/grp_*.js",
         ],
         tasks: [
           "jshint:beforeconcat",

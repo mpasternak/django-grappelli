@@ -11,7 +11,10 @@
         // default options
         options: {
             // template for the container of the timepicker
-            template: '<div id="ui-timepicker" class="module" style="position: absolute; display: none;"></div>',
+            // (styles are set via CSSOM below, inline style attributes
+            // would violate a Content Security Policy without
+            // style-src 'unsafe-inline')
+            template: '<div id="ui-timepicker" class="module"></div>',
             // selector to get the ui-timepicker once it's added to the dom
             timepicker_selector: "#ui-timepicker",
             // needed offset of the container from the element
@@ -76,7 +79,7 @@
 
             // get/create timepicker's container
             if ($(this.options.timepicker_selector).length === 0) {
-                $(this.options.template).appendTo('body');
+                $(this.options.template).css("position", "absolute").hide().appendTo('body');
             }
             this.timepicker = $(this.options.timepicker_selector);
             this.timepicker.hide();

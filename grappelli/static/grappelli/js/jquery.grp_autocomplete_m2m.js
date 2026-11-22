@@ -95,8 +95,7 @@
     var remove_link = function(id) {
         var removelink = $('<a class="grp-related-remove"></a>');
         removelink.attr('id', 'remove_'+id);
-        removelink.attr('href', 'javascript://');
-        removelink.attr('onClick', 'return removeRelatedObject(this);');
+        removelink.attr('href', '#');
         removelink.hover(function() {
             $(this).parent().toggleClass("grp-autocomplete-preremove");
         });
@@ -105,10 +104,11 @@
 
     var repr_add = function(elem, label, options) {
         var repr = $('<li class="grp-repr"></li>');
-        var removelink = $('<a class="grp-m2m-remove" href="javascript://"></a>').text(label);
+        var removelink = $('<a class="grp-m2m-remove" href="#"></a>').text(label);
         repr.append(removelink);
         repr.insertBefore(options.wrapper_search);
         removelink.on("click", function(e) { // remove-handler
+            e.preventDefault();
             var pos = $(this).parent().parent().children("li").index($(this).parent());
             value_remove(elem, pos, options);
             $(this).parent().remove();

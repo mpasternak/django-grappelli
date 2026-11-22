@@ -13,124 +13,26 @@
     {{ block.super }}
     {% url 'admin:jsi18n' as jsi18nurl %}
     <script type="text/javascript" src="{{ jsi18nurl|default:'../../../jsi18n/' }}"></script>
-    <script type="text/javascript" charset="utf-8">
-        (function($) {
-            $(document).ready(function() {
-                grappelli.initDateAndTimePicker();
-                $("#grp-content-container [data-grp-tabs]").grp_tabs();
-                $("#grp-content-container .grp-group").grp_collapsible_group();
-                $("#grp-content-container .grp-collapse").grp_collapsible({
-                    on_init: function(elem, options) {
-                        // open collapse (and all collapse parents) in case of errors
-                        if (elem.find("ul.errorlist").length > 0) {
-                            elem.removeClass("grp-closed")
-                                .addClass("grp-open");
-                            elem.parents(".grp-collapse")
-                                .removeClass("grp-closed")
-                                .addClass("grp-open");
-                        }
-                    }
-                });
-                var related_lookup_fields_fk = {% get_related_lookup_fields_fk adminform.model_admin %};
-                var related_lookup_fields_m2m = {% get_related_lookup_fields_m2m adminform.model_admin %};
-                var related_lookup_fields_generic = {% get_related_lookup_fields_generic adminform.model_admin %};
-                var autocomplete_fields_fk = {% get_autocomplete_lookup_fields_fk adminform.model_admin %};
-                var autocomplete_fields_m2m = {% get_autocomplete_lookup_fields_m2m adminform.model_admin %};
-                var autocomplete_fields_generic = {% get_autocomplete_lookup_fields_generic adminform.model_admin %};
-                $.each(related_lookup_fields_fk, function() {
-                    $("#id_" + this).grp_related_fk({lookup_url:"{% url 'grp_related_lookup' %}"});
-                });
-                $.each(related_lookup_fields_m2m, function() {
-                    $("#id_" + this).grp_related_m2m({lookup_url:"{% url 'grp_m2m_lookup' %}"});
-                });
-                $.each(related_lookup_fields_generic, function() {
-                    var content_type = "#id_" + this[0],
-                        object_id = "#id_" + this[1];
-                    $(object_id).grp_related_generic({content_type:content_type, object_id:object_id, lookup_url:"{% url 'grp_related_lookup' %}"});
-                });
-                $.each(autocomplete_fields_fk, function() {
-                    $("#id_" + this).grp_autocomplete_fk({
-                        lookup_url:"{% url 'grp_related_lookup' %}",
-                        autocomplete_lookup_url:"{% url 'grp_autocomplete_lookup' %}"
-                    });
-                });
-                $.each(autocomplete_fields_m2m, function() {
-                    $("#id_" + this).grp_autocomplete_m2m({
-                        lookup_url:"{% url 'grp_m2m_lookup' %}",
-                        autocomplete_lookup_url:"{% url 'grp_autocomplete_lookup' %}"
-                    });
-                });
-                $.each(autocomplete_fields_generic, function() {
-                    var content_type = "#id_" + this[0],
-                        object_id = "#id_" + this[1];
-                    $(object_id).grp_autocomplete_generic({
-                        content_type:content_type,
-                        object_id:object_id,
-                        lookup_url:"{% url 'grp_related_lookup' %}",
-                        autocomplete_lookup_url:"{% url 'grp_autocomplete_lookup' %}"
-                    });
-                });
-                $("a#grp-open-all").on("click", function(){
-                    $("#grp-content .grp-collapse-handler").each(function() {
-                        $(this).parent(".grp-collapse").removeClass("grp-closed").addClass("grp-open");
-                    });
-                });
-                $("a#grp-close-all").on("click", function(){
-                    $("#grp-content .grp-collapse-handler").each(function() {
-                        $(this).parent(".grp-collapse").removeClass("grp-open").addClass("grp-closed");
-                    });
-                });
-                // HACK: get rid of currently/change with URL–fields. F**K!!!
-                {% block js_remove_url %}
-                $('p.url').each(function() {
-                    $(this).find("a").remove();
-                    var text = $(this).html();
-                    text = text.replace(/^\w*: /, "");
-                    text = text.replace(/<br>.*: /, "");
-                    $(this).html(text);
-                });
-                {% endblock %}
-                // HACK: rearrange inlines
-                {% block js_rearrange_inlines %}
-                $('div.grp-group').each(function() {
-                    var placeholder = $("fieldset.placeholder."+$(this).attr("id"));
-                    if (placeholder.length) {
-                        $(placeholder).replaceWith($(this));
-                    }
-                });
-                {% endblock %}
-                // HACK: remove input types
-                {% block js_clean_input_types %}
-                var clean_input_types = "{% grappelli_clean_input_types %}";
-                if (clean_input_types == "True") {
-                    grappelli.cleanInputTypes();
-                };
-                {% endblock %}
-            });
-        })(grp.jQuery);
-    </script>
+    <script type="text/javascript" id="grp-change-form-constants"
+            src="{% static "grappelli/js/grp_change_form.js" %}"
+            data-related-lookup-url="{% url 'grp_related_lookup' %}"
+            data-m2m-lookup-url="{% url 'grp_m2m_lookup' %}"
+            data-autocomplete-lookup-url="{% url 'grp_autocomplete_lookup' %}"
+            data-related-lookup-fk="{% filter force_escape %}{% get_related_lookup_fields_fk adminform.model_admin %}{% endfilter %}"
+            data-related-lookup-m2m="{% filter force_escape %}{% get_related_lookup_fields_m2m adminform.model_admin %}{% endfilter %}"
+            data-related-lookup-generic="{% filter force_escape %}{% get_related_lookup_fields_generic adminform.model_admin %}{% endfilter %}"
+            data-autocomplete-fk="{% filter force_escape %}{% get_autocomplete_lookup_fields_fk adminform.model_admin %}{% endfilter %}"
+            data-autocomplete-m2m="{% filter force_escape %}{% get_autocomplete_lookup_fields_m2m adminform.model_admin %}{% endfilter %}"
+            data-autocomplete-generic="{% filter force_escape %}{% get_autocomplete_lookup_fields_generic adminform.model_admin %}{% endfilter %}"
+            {% comment %}
+                The following blocks are switches for the javascript hacks
+                (override with an empty block to disable a hack).
+            {% endcomment %}
+            data-remove-url="{% filter force_escape %}{% block js_remove_url %}true{% endblock %}{% endfilter %}"
+            data-rearrange-inlines="{% filter force_escape %}{% block js_rearrange_inlines %}true{% endblock %}{% endfilter %}"
+            data-clean-input-types="{% filter force_escape %}{% block js_clean_input_types %}{% grappelli_clean_input_types %}{% endblock %}{% endfilter %}"
+            {% if adminform and add %}data-autofocus-form="form#{{ opts.model_name }}_form"{% endif %}></script>
     {{ media }}
-{% endblock %}
-
-{% block extrahead %}
-    {{ block.super }}
-    <script type="text/javascript">
-        (function($) {
-            $(document).ready(function() {
-                $('.add-another').on("click", function(e) {
-                    e.preventDefault();
-                    showAddAnotherPopup(this);
-                });
-                $('.related-lookup').on("click", function(e) {
-                    e.preventDefault();
-                    showRelatedObjectLookupPopup(this);
-                });
-            {% if adminform and add %}
-                $('form#{{ opts.model_name }}_form :input:visible:enabled:first').focus()
-            {% endif %}
-            });
-        })(grp.jQuery);
-    </script>
 {% endblock %}
 
 <!-- COLTYPE/BODYCLASS -->
@@ -141,8 +43,8 @@
 {% block page-tools %}
     {% if not is_popup %}
         <ul>
-            <li><a href="javascript://" class="grp-tool" id="grp-open-all" title="{% trans 'Open All Items' %}">&nbsp;</a></li>
-            <li><a href="javascript://" class="grp-tool" id="grp-close-all" title="{% trans 'Close All Items' %}">&nbsp;</a></li>
+            <li><a href="#" class="grp-tool" id="grp-open-all" title="{% trans 'Open All Items' %}">&nbsp;</a></li>
+            <li><a href="#" class="grp-tool" id="grp-close-all" title="{% trans 'Close All Items' %}">&nbsp;</a></li>
         </ul>
     {% endif %}
 {% endblock %}

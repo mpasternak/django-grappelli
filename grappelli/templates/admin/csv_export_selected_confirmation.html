@@ -1,7 +1,13 @@
 {% extends "admin/base_site.html" %}
 
 <!-- LOADING -->
-{% load i18n %}
+{% load i18n static %}
+
+<!-- JAVASCRIPTS -->
+{% block javascripts %}
+    {{ block.super }}
+    <script type="text/javascript" src="{% static "grappelli/js/grp_csv_export.js" %}"></script>
+{% endblock %}
 
 <!-- BREADCRUMBS -->
 {% block breadcrumbs %}
@@ -15,16 +21,6 @@
 
 <!-- CONTENT -->
 {% block content %}
-    <script type="text/javascript" charset="utf-8">
-        (function($) {
-            $(document).ready(function() {
-                $("input").attr("autocomplete", "off");
-                $('#select_all').on("click", function(){
-                    $("._fields").attr('checked', $(this).attr('checked'));
-                });
-            });
-        })(grp.jQuery);
-    </script>
     <div class="g-d-c csv-export-confirmation">
         <form action="" method="post" novalidate>{% csrf_token %}
             <fieldset class="grp-module">

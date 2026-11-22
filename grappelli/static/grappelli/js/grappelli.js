@@ -254,4 +254,29 @@ var inputTypes = [
         return false;
     };
 
+    // Links which only trigger javascript use href="#" (instead of
+    // "javascript://", which violates a Content Security Policy).
+    // Make sure the browser never follows them.
+    var jsLinkSelector = [
+        ".grp-collapse-handler",
+        ".grp-pulldown-handler",
+        ".grp-add-handler",
+        ".grp-remove-handler",
+        ".grp-delete-handler",
+        ".grp-open-handler",
+        ".grp-close-handler",
+        ".grp-drag-handler",
+        ".grp-tool",
+        ".grp-related-remove",
+        ".grp-m2m-remove"
+    ].map(function(cls) { return "a" + cls + "[href='#']"; }).join(",");
+    $(document).on("click", jsLinkSelector, function(e) {
+        e.preventDefault();
+    });
+
+    // navigation (user tools)
+    $(document).ready(function() {
+        $("#grp-navigation .grp-collapse").grp_collapsible();
+    });
+
 })(grp.jQuery);

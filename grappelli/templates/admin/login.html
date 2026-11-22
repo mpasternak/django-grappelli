@@ -6,16 +6,6 @@
 <!-- BODYCLASS -->
 {% block bodyclass %}grp-login{% endblock %}
 
-<!-- EXTRAHEAD-->
-{% block extrahead %}
-    {{ block.super }}
-    <script type="text/javascript">
-        (function($) {
-            $(window).load(function(){ $('#id_username').focus(); });
-        })(grp.jQuery);
-    </script>
-{% endblock %}
-
 <!-- CONTENT -->
 {% block content %}
     <div class="g-d-c g-d-10 g-centered">
@@ -45,7 +35,7 @@
                     {% endif %}
                     <div class="form-row grp-row{% if form.username.errors %} grp-errors{% endif %}">
                         <label for="id_username" class="required">{{ form.username.label }}</label>
-                        <input type="text" name="username" id="id_username" />
+                        <input type="text" name="username" id="id_username" autofocus />
                         {% if form.username.errors %}{{ form.username.errors }}{% endif %}
                     </div>
                     <div class="form-row grp-row grp-connected{% if form.password.errors %} grp-errors{% endif %}">

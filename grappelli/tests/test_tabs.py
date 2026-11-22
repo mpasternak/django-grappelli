@@ -111,3 +111,16 @@ class ChangeFormTabsTests(TestCase):
         finally:
             del model_admin.get_grp_tabs
         self.assertEqual(self.tab_slugs(response), ["only"])
+
+    def test_tabs_without_inline_scripts(self):
+        """The tabs are set up by grp_change_form.js, not by an inline script,
+        so a change form with tabs works with a strict CSP (#1019)."""
+        from grappelli.tests.test_csp import parse
+
+        response = self.client.get(self.change_url())
+        page = parse(response.content.decode())
+        self.assertEqual([attrs for attrs in page.scripts if not attrs.get("src")], [])
+        self.assertEqual(page.event_handlers, [])
+        self.assertEqual(page.javascript_urls, [])
+        self.assertIn("data-grp-tabs", response.content.decode())
+        self.assertTrue(any("grp_change_form.js" in attrs.get("src", "") for attrs in page.scripts))

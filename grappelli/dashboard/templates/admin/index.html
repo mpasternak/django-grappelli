@@ -1,18 +1,12 @@
 {% extends "admin/base_site.html" %}
 
 <!-- LOADING -->
-{% load i18n grp_tags log grp_dashboard_tags %}
+{% load i18n grp_tags log grp_dashboard_tags static %}
 
 <!-- JAVASCRIPTS -->
 {% block javascripts %}
     {{ block.super }}
-    <script type="text/javascript" charset="utf-8">
-        (function($) {
-            $(document).ready(function() {
-                $("article#grp-content .grp-collapse").grp_collapsible();
-            });
-        })(grp.jQuery);
-    </script>
+    <script type="text/javascript" src="{% static "grappelli/js/grp_dashboard.js" %}"></script>
 {% endblock %}
 
 <!-- COLTYPE/BODYCLASS-- >

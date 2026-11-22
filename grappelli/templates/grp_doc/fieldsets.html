@@ -1,29 +1,11 @@
 {% extends "admin/base_site.html" %}
-{% load i18n grp_tags %}
+{% load i18n grp_tags static %}
 {% block bodyclass %}grp-doc{% endblock %}
 {% block content-class %}{% endblock %}
 {% block title %}Grappelli Documentation &raquo; Fieldsets{% endblock %}
 
 {% block extrahead %}
-    <script type="text/javascript" charset="utf-8">
-        (function($) {
-            $(document).ready(function() {
-                $("#grp-content-container .grp-group").grp_collapsible_group();
-                $("#grp-content-container .grp-collapse").grp_collapsible({
-                    on_init: function(elem, options) {
-                        // open collapse (and all collapse parents) in case of errors
-                        if (elem.find("ul.errorlist").length > 0) {
-                            elem.removeClass("grp-closed")
-                                .addClass("grp-open");
-                            elem.parents(".grp-collapse")
-                                .removeClass("grp-closed")
-                                .addClass("grp-open");
-                        }
-                    }
-                });
-            });
-        })(django.jQuery);
-    </script>
+    <script type="text/javascript" src="{% static "grappelli/js/grp_doc.js" %}"></script>
 {% endblock %}
 
 {% block breadcrumbs %}

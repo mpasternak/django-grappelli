@@ -1,19 +1,8 @@
 {% extends "admin/base_site.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block javascripts %}
     {{ block.super }}
-    <script type="text/javascript" charset="utf-8">
-        (function($) {
-            $(document).ready(function(){
-                var anchors = $("#grp-docutils-content").find("h2");
-                $(anchors).each(function() {
-                    var anchorId = $(this).attr("id");
-                    $(this).removeAttr("id");
-                    $("<span id=" + anchorId + " class='grp-anchor' />").insertBefore(this);
-                });
-            });
-        })(grp.jQuery);
-    </script>
+    <script type="text/javascript" id="grp-admin-doc-constants" src="{% static "grappelli/js/grp_admin_doc.js" %}" data-anchors="h2"></script>
 {% endblock %}
 
 {% block bodyclass %}grp-docutils grp-model-index{% endblock %}

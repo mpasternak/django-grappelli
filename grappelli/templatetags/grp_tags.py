@@ -7,6 +7,7 @@ from django import template
 from django.contrib.contenttypes.models import ContentType
 from django.template.loader import get_template
 from django.utils.formats import get_format
+from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.utils.translation import get_language
 from django.utils.translation import gettext as _
@@ -14,6 +15,12 @@ from django.utils.translation import gettext as _
 from grappelli.settings import (ADMIN_TITLE, ADMIN_URL, CLEAN_INPUT_TYPES,
                                 SWITCH_USER, SWITCH_USER_ORIGINAL,
                                 SWITCH_USER_TARGET)
+
+try:
+    # Django >= 6.0 ships a Content Security Policy middleware.
+    from django.middleware.csp import get_nonce as django_csp_get_nonce
+except ImportError:
+    django_csp_get_nonce = None
 
 try:
     from django.contrib.auth import get_user_model
@@ -262,3 +269,40 @@ def get_changeform_tabs(context, adminform, inline_admin_formsets):
     if not definitions:
         return None
     return build_changeform_tabs(definitions, adminform, inline_admin_formsets)
+
+
+# CONTENT SECURITY POLICY
+def get_csp_nonce(context):
+    """
+    Return the CSP nonce of the current request (or None).
+
+    Supports the built-in CSP middleware of Django >= 6.0 (``csp_nonce``
+    context variable or ``request._csp_nonce``) as well as django-csp
+    (``request.csp_nonce``).
+    """
+    nonce = context.get("csp_nonce")
+    request = context.get("request")
+    if nonce is None and request is not None:
+        if django_csp_get_nonce is not None:
+            nonce = django_csp_get_nonce(request)
+        if nonce is None:
+            nonce = getattr(request, "csp_nonce", None)
+    if nonce is None:
+        return None
+    # Both Django and django-csp use lazy nonces which are only added to
+    # the header once they have been evaluated, so force evaluation here.
+    return str(nonce) or None
+
+
+@register.simple_tag(takes_context=True)
+def grp_csp_nonce(context):
+    """
+    Render a ``nonce`` attribute for inline ``<script>`` and ``<style>``
+    elements, e.g. ``<script{% grp_csp_nonce %}>``.
+
+    Renders nothing if no CSP middleware is active.
+    """
+    nonce = get_csp_nonce(context)
+    if not nonce:
+        return ""
+    return format_html(' nonce="{}"', nonce)

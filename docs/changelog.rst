@@ -19,6 +19,10 @@ Changelog
 
 * Added: tabs for the change form. ``grp_tabs`` on a ``ModelAdmin`` groups fieldsets and inlines into tabs; the selected tab survives *Save and continue editing*, and after a submit with errors the first tab with errors is selected. See :ref:`Customization <customizationtabs>`.
 
+* Added: support for a strict Content Security Policy (``script-src 'self'``). All inline scripts, inline ``onclick`` handlers and ``javascript:`` URLs have been removed from the templates and javascripts; the configuration is now passed with ``data-*`` attributes and read by static javascripts. A new templatetag ``{% grp_csp_nonce %}`` renders a nonce for your own inline scripts (Django's CSP middleware and django-csp are supported). See :ref:`Content Security Policy <javascriptscsp>` (#1019).
+* Changed: the blocks ``js_remove_url``, ``js_rearrange_inlines`` and ``js_clean_input_types`` of ``admin/change_form.html`` are now switches (an empty block disables the hack) and no longer contain javascript.
+* Removed: the block ``grp_inline_options`` of the inline templates. Use the javascript event ``grp:inline-options`` in order to customize the options of ``grp_inline`` (see :ref:`Content Security Policy <javascriptscsp>`).
+
 5.0.1 (October 16th, 2026)
 --------------------------
 

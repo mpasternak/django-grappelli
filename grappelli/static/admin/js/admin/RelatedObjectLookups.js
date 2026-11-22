@@ -201,6 +201,12 @@
                 showRelatedObjectLookupPopup(this);
             }
         });
+        // GRAPPELLI CUSTOM: remove link of autocomplete fields (a delegated
+        // handler instead of an inline onclick attribute, see CSP support)
+        $('body').on('click', '.grp-related-remove', function(e) {
+            e.preventDefault();
+            removeRelatedObject(this);
+        });
     });
 
 })(grp.jQuery);

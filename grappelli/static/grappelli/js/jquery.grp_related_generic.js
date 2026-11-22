@@ -13,7 +13,7 @@
                 // add placeholder
                 var val = $(options.content_type).val() || $(options.content_type).find(':checked').val();
                 if (val) {
-                    $this.after(options.placeholder).after(lookup_link($this.attr('id'),val));
+                    $this.after($(options.placeholder).hide()).after(lookup_link($this.attr('id'),val));
                 }
                 // add related class
                 $this.addClass('grp-has-related-lookup');
@@ -46,7 +46,6 @@
         var lookuplink = $('<a class="related-lookup"></a>');
         lookuplink.attr('id', 'lookup_'+id);
         lookuplink.attr('href', window.ADMIN_URL + MODEL_URL_ARRAY[val].app + "/" + MODEL_URL_ARRAY[val].model + '/?');
-        lookuplink.attr('onClick', 'return showRelatedObjectLookupPopup(this);');
         return lookuplink;
     };
 
@@ -57,7 +56,7 @@
         obj.parent().find('.grp-placeholder-related-generic').remove();
         var val = $(elem).val() || $(elem).find(':checked').val();
         if (val) {
-            obj.after(options.placeholder).after(lookup_link(obj.attr('id'),val));
+            obj.after($(options.placeholder).hide()).after(lookup_link(obj.attr('id'),val));
         }
     };
 
@@ -83,7 +82,7 @@
     };
 
     $.fn.grp_related_generic.defaults = {
-        placeholder: '<div class="grp-placeholder-related-generic" style="display:none"></div>',
+        placeholder: '<div class="grp-placeholder-related-generic"></div>',
         repr_max_length: 30,
         lookup_url: '',
         content_type: '',

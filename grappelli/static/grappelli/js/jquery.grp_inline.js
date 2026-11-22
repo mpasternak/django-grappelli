@@ -115,6 +115,7 @@
 
     addButtonHandler = function(elem, options) {
         elem.on("click", function(e) {
+            e.preventDefault();
             var inline = elem.parents(".grp-group"),
                 totalForms = inline.find("#id_" + options.prefix + "-TOTAL_FORMS"),
                 maxForms = inline.find("#id_" + options.prefix + "-MAX_NUM_FORMS"),
@@ -158,7 +159,8 @@
     };
 
     removeButtonHandler = function(elem, options) {
-        elem.on("click", function() {
+        elem.on("click", function(e) {
+            e.preventDefault();
             var inline = elem.parents(".grp-group"),
                 form = $(this).parents("." + options.formCssClass).first(),
                 totalForms = inline.find("#id_" + options.prefix + "-TOTAL_FORMS"),
@@ -189,7 +191,8 @@
     };
 
     deleteButtonHandler = function(elem, options) {
-        elem.on("click", function() {
+        elem.on("click", function(e) {
+            e.preventDefault();
             var deleteInput = $(this).prev(),
                 form = $(this).parents("." + options.formCssClass).first();
             // callback
