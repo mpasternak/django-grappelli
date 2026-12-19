@@ -32,7 +32,14 @@ INSTALLED_APPS_GRAPPELLI_FIRST = ["grappelli"] + [app for app in settings.INSTAL
 
 
 # ADMIN SETUP: inlines, list_editable and related lookups/autocompletes
-site = admin.AdminSite(name="admin")
+class CSPAdminSite(admin.AdminSite):
+    active = False
+
+    def has_permission(self, request):
+        return self.active and super().has_permission(request)
+
+
+site = CSPAdminSite(name="admin")
 
 
 class EntryStackedInline(admin.StackedInline):
@@ -75,6 +82,25 @@ site.register(Category, CategoryOptions)
 site.register(Entry, EntryOptions)
 site.register(User)
 
+
+class ActiveSiteMixin:
+    """
+    The related lookups search the ModelAdmin in all admin sites, so the
+    admin site of this module only grants access while its tests run,
+    otherwise its ModelAdmins would leak into other test modules.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        site.active = True
+
+    @classmethod
+    def tearDownClass(cls):
+        site.active = False
+        super().tearDownClass()
+
+
 urlpatterns = [
     path("admin/", site.urls),
     path("grappelli/", include("grappelli.urls")),
@@ -116,7 +142,7 @@ def parse(html):
 
 @override_settings(ROOT_URLCONF=__name__)
 @override_settings(INSTALLED_APPS=INSTALLED_APPS_GRAPPELLI_FIRST)
-class CSPTemplatesTests(TestCase):
+class CSPTemplatesTests(ActiveSiteMixin, TestCase):
 
     def setUp(self):
         self.superuser = User.objects.create_superuser("Superuser001", "superuser001@example.com", "superuser001")
@@ -301,7 +327,7 @@ class CSPNonceTagTests(TestCase):
 @unittest.skipUnless(DJANGO_HAS_CSP, "Django >= 6.0 required")
 @override_settings(ROOT_URLCONF=__name__)
 @override_settings(INSTALLED_APPS=INSTALLED_APPS_GRAPPELLI_FIRST)
-class CSPMiddlewareTests(TestCase):
+class CSPMiddlewareTests(ActiveSiteMixin, TestCase):
     """
     The admin with Django's ContentSecurityPolicyMiddleware and a strict
     policy without nonces
