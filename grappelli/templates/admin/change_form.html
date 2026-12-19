@@ -13,6 +13,13 @@
     {{ block.super }}
     {% url 'admin:jsi18n' as jsi18nurl %}
     <script type="text/javascript" src="{{ jsi18nurl|default:'../../../jsi18n/' }}"></script>
+    {{ media }}
+    {% comment %}
+        grp_change_form.js has to come after {{ media }}: RelatedObjectLookups.js
+        triggers "change" on the content type selects when the page is ready,
+        and the generic lookups clear the object id on "change" once they are
+        initialized.
+    {% endcomment %}
     <script type="text/javascript" id="grp-change-form-constants"
             src="{% static "grappelli/js/grp_change_form.js" %}"
             data-related-lookup-url="{% url 'grp_related_lookup' %}"
@@ -32,7 +39,6 @@
             data-rearrange-inlines="{% filter force_escape %}{% block js_rearrange_inlines %}true{% endblock %}{% endfilter %}"
             data-clean-input-types="{% filter force_escape %}{% block js_clean_input_types %}{% grappelli_clean_input_types %}{% endblock %}{% endfilter %}"
             {% if adminform and add %}data-autofocus-form="form#{{ opts.model_name }}_form"{% endif %}></script>
-    {{ media }}
 {% endblock %}
 
 <!-- COLTYPE/BODYCLASS -->
