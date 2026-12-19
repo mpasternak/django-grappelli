@@ -182,19 +182,17 @@
                 }
             }
         });
-        var updateRelated = function() {
+        $('body').on('change', '.related-widget-wrapper select', function(e) {
             var event = $.Event('django:update-related');
             $(this).trigger(event);
             if (!event.isDefaultPrevented()) {
                 updateRelatedObjectLinks(this);
             }
-        };
-        $('body').on('change', '.related-widget-wrapper select', updateRelated);
+        });
         // GRAPPELLI CUSTOM
-        /* update the links of the related widgets once on page load. Do not
-        trigger "change" for that: the generic related lookups and autocompletes
-        clear the object id on "change" of the content type. */
-        $('.grp-related-widget-tools').parent().children('.grp-related-widget').children('select:first-child').each(updateRelated);
+        /* triggering select means that update_lookup is triggered with
+        generic autocompleted (which would empty the field) */
+        $('.grp-related-widget-tools').parent().children('.grp-related-widget').children('select:first-child').trigger('change');
         $('body').on('click', '.related-lookup', function(e) {
             e.preventDefault();
             var event = $.Event('django:lookup-related');
