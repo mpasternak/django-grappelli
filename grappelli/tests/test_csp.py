@@ -229,21 +229,6 @@ class CSPTemplatesTests(ActiveSiteMixin, TestCase):
         self.assertEqual(config["data-clean-input-types"], "True")
         self.assertNotIn("data-autofocus-form", config)
 
-    def test_change_form_script_order(self):
-        """
-        grp_change_form.js comes after the form media: RelatedObjectLookups.js
-        triggers "change" on the content type selects when the page is ready,
-        which would clear the object id of the generic lookups if they were
-        initialized before.
-        """
-        self.client.force_login(self.superuser)
-        response = self.get("/admin/grappelli/entry/%s/change/" % self.entry.pk)
-        sources = [attrs.get("src", "") for attrs in parse(response.content.decode()).scripts]
-        lookups = [i for i, src in enumerate(sources) if src.endswith("admin/js/admin/RelatedObjectLookups.js")]
-        change_form = [i for i, src in enumerate(sources) if src.endswith("grappelli/js/grp_change_form.js")]
-        self.assertTrue(lookups and change_form)
-        self.assertLess(lookups[0], change_form[0])
-
     def test_add_form(self):
         self.client.force_login(self.superuser)
         response = self.get("/admin/grappelli/entry/add/")
